@@ -8,10 +8,10 @@ jest.mock('next/navigation', () => ({
     useRouter: () => ({ push: mockPush }),
     usePathname: () => mockPathname,
 }));
-jest.mock('next-auth/react', () => ({
-    useSession: () => ({ data: { user: { id: 'reviewer' } }, status: 'authenticated' }),
+jest.mock('@/hooks/useMusicNerdUser', () => ({
+    useMusicNerdUser: () => ({ user: { id: 'reviewer' }, status: 'success', isError: false, refetch: jest.fn() }),
 }));
-jest.mock('@/app/actions/addArtist', () => ({ addArtist: (...args: unknown[]) => mockAddArtist(...args) }));
+jest.mock('@/lib/artist/requestAddArtist', () => ({ requestAddArtist: (...args: unknown[]) => mockAddArtist(...args) }));
 jest.mock('@/lib/analytics/trackEvent', () => ({ trackEvent: jest.fn() }));
 
 // Keep the real Radix dialog, form and buttons: the old dialog mock cannot catch #1621.
