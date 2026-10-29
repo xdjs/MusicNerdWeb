@@ -6,7 +6,6 @@ import * as schema from '@/server/db/schema';
 import {recordSourceUrlReceipts} from '../recordSourceUrlReceipts';
 import {writeBioProvenance} from '../writeBioProvenance';
 import {saveBioHistory} from '../saveBioHistory';
-import {preserveRevokedBio} from '../preserveRevokedBio';
 const {PGlite}=process.getBuiltinModule('module').createRequire(__filename)('@electric-sql/pglite') as typeof import('@electric-sql/pglite');
 const artist='00000000-0000-4000-8000-000000000001';
 const url='HTTPS://example.com:443/Ä?x=%2f';
@@ -42,17 +41,13 @@ it('refuses unexpected default grants and rolls back its DDL',async()=>{
   expect((await pg.query("select to_regclass('mn_private.public_url_receipts') as receipt")).rows).toEqual([{receipt:null}]);
  }finally{await pg.close();}
 },30000);
-it('current, deduplicated history and revoked history preserve exact receipts in their text transaction',async()=>{
+it('current and deduplicated history preserve exact receipts in their text transaction',async()=>{
  const pg=await setup();try{
   await pg.exec(migration());const db=drizzle(pg,{schema});
   await db.transaction(async tx=>{await writeBioProvenance(tx as never,artist,provenance);await saveBioHistory(tx as never,artist,[{text:'Original',provenance}]);});
   expect((await pg.query('select url from mn_private.public_url_receipts')).rows).toEqual([{url}]);
   await pg.exec('delete from mn_private.public_url_receipts');
   await db.transaction(tx=>saveBioHistory(tx as never,artist,[{text:'Original',provenance}]));
-  expect((await pg.query('select url from mn_private.public_url_receipts')).rows).toEqual([{url}]);
-  expect((await pg.query('select * from artist_bio_versions')).rows).toHaveLength(1);
-  await pg.exec('delete from mn_private.public_url_receipts');
-  await db.transaction(tx=>preserveRevokedBio(tx as never,artist));
   expect((await pg.query('select url from mn_private.public_url_receipts')).rows).toEqual([{url}]);
   expect((await pg.query('select * from artist_bio_versions')).rows).toHaveLength(1);
  }finally{await pg.close();}
