@@ -3,8 +3,6 @@ import AccountCard from '../AccountCard';
 
 const mockLogout = jest.fn();
 jest.mock('@privy-io/react-auth', () => ({ useLogout: () => ({ logout: mockLogout }) }));
-const mockSignOut = jest.fn();
-jest.mock('@/app/_components/nav/components/signOutEverywhere', () => ({ signOutEverywhere: (l: unknown) => mockSignOut(l) }));
 const mockToast = jest.fn();
 jest.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mockToast }) }));
 beforeEach(() => jest.clearAllMocks());
@@ -24,14 +22,14 @@ it('leaves the email line out when there is none', () => {
 });
 
 it('signs out to switch account', async () => {
-  mockSignOut.mockResolvedValue(undefined);
+  mockLogout.mockResolvedValue(undefined);
   render(<AccountCard member={member} />);
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Switch account' })));
-  expect(mockSignOut).toHaveBeenCalledWith(mockLogout);
+  expect(mockLogout).toHaveBeenCalled();
 });
 
 it('reports a failed sign-out', async () => {
-  mockSignOut.mockRejectedValue(new Error('offline'));
+  mockLogout.mockRejectedValue(new Error('offline'));
   render(<AccountCard member={member} />);
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Switch account' })));
   expect(mockToast).toHaveBeenCalledWith({ title: 'Could not switch account', description: 'offline', variant: 'destructive' });

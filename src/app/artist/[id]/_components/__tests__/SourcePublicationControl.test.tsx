@@ -3,10 +3,11 @@ import SourcePublicationControl from '../SourcePublicationControl';
 import { EditModeContext } from '@/app/_components/EditModeContext';
 import { setSourcePublicationAction } from '@/app/actions/setSourcePublicationAction';
 import type { ArtistVaultSource } from '@/server/db/DbTypes';
-const refresh = jest.fn();
-jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+const invalidateQueries = jest.fn();
+jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries }) }));
+jest.mock('@privy-io/react-auth', () => ({ getAccessToken: jest.fn(async () => 'privy-token') }));
 jest.mock('@/app/actions/setSourcePublicationAction', () => ({ setSourcePublicationAction: jest.fn() }));
-const source = { id: 'source', title: 'Document', status: 'approved', publication: 'inherit', updatedAt: '2026-01-01 00:00:00.123456+00' } as ArtistVaultSource;
+const source = { id: 'source', artistId: 'artist', title: 'Document', status: 'approved', publication: 'inherit', updatedAt: '2026-01-01 00:00:00.123456+00' } as ArtistVaultSource;
 beforeEach(() => jest.clearAllMocks());
 it('requires explicit save and sends original revision without rounding', async () => {
   (setSourcePublicationAction as jest.Mock).mockResolvedValue({success:true});
@@ -15,8 +16,9 @@ it('requires explicit save and sends original revision without rounding', async 
   expect(setSourcePublicationAction).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button',{name:'Save publication'}));
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('saved'));
-  expect(setSourcePublicationAction).toHaveBeenCalledWith({sourceId:'source',publication:'public',expectedUpdatedAt:source.updatedAt});
-  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(setSourcePublicationAction).toHaveBeenCalledWith({sourceId:'source',publication:'public',expectedUpdatedAt:source.updatedAt}, 'privy-token');
+  // The editor view is read from MusicNerdAPI; re-read it so the next save carries the new revision.
+  expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['artistEditor', 'artist'] });
 });
 it('does not auto-retry an uncertain operation', async () => {
   (setSourcePublicationAction as jest.Mock).mockRejectedValue(new Error('transport'));
@@ -25,7 +27,7 @@ it('does not auto-retry an uncertain operation', async () => {
   fireEvent.click(screen.getByRole('button',{name:'Save publication'}));
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Reload before trying again'));
   expect(setSourcePublicationAction).toHaveBeenCalledTimes(1);
-  expect(refresh).not.toHaveBeenCalled();
+  expect(invalidateQueries).not.toHaveBeenCalled();
 });
 it('respects onboarding edit suspension without changing source publication', () => {
   render(<EditModeContext.Provider value={{canEdit:true,isEditing:true,toggle:jest.fn(),editingBlocked:true}}><SourcePublicationControl source={source} /></EditModeContext.Provider>);

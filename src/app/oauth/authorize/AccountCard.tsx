@@ -2,7 +2,6 @@
 
 import { useLogout } from '@privy-io/react-auth';
 import { useToast } from '@/hooks/use-toast';
-import { signOutEverywhere } from '@/app/_components/nav/components/signOutEverywhere';
 import { INSET, LINK, MUTED_TEXT } from '../const';
 
 /** Who is approving: the signed-in member, with Switch account to log out and in as someone else. */
@@ -12,7 +11,7 @@ export default function AccountCard({ member }: { member: { name: string; email:
 
   async function switchAccount() {
     try {
-      await signOutEverywhere(logout);
+      await logout();
       window.location.reload();
     } catch (error) {
       toast({ title: 'Could not switch account', description: (error as Error).message, variant: 'destructive' });
