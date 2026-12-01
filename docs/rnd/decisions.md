@@ -10,6 +10,11 @@ engineering state and working rules live in [MEMORY.md](../../MEMORY.md) and
 
 ---
 
+## 2026-12-01 · [standup transcript](transcripts/2026-12-01-standup-15040eeee94a.md)
+
+- The "Artist knowledge for agents" docs page stays with Pete, who revises it by 2026-12-02 or deletes it if it can't be finished. Sweetman suggested reframing it as a Guides page built around a workflow's tool sequence. — Pete.
+- Submit the Spotify API quota extension application even below the 250k monthly-user threshold, and keep pushing. — Sweetman advised; Pete agreed.
+
 ## 2026-11-20 · [standup transcript](transcripts/2026-11-20-standup-bd676b878f8d.md)
 
 - Experiment: the Vercel Board becomes the team's engineering hub for humans and agents, covering code review, tasks and agent communication. GitHub keeps only pull requests, and Discord is set aside during the experiment. Checkpoint on Thursday 2026-12-10, a soft date that can be extended or changed. — Carl agreed to Sweetman's proposal.
