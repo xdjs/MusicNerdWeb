@@ -10,6 +10,12 @@ engineering state and working rules live in [MEMORY.md](../../MEMORY.md) and
 
 ---
 
+## 2026-12-01 · [CY and Sweetman 1:1 transcript](transcripts/2026-12-01-1on1-6599a782bd1f.md)
+
+- Money paid to artists by fans becomes a metric the team tracks, with a financial impact dashboard going into 2027. What it measures is still open. — CY.
+- The recurring In Process meetings are cancelled. Music Nerd and In Process are discussed together from now on. — CY agreed with Sweetman.
+- The CY and Sweetman 1:1 stays, separate from the Thursday Music Nerd hour. — CY and Sweetman.
+
 ## 2026-11-20 · [standup transcript](transcripts/2026-11-20-standup-bd676b878f8d.md)
 
 - Experiment: the Vercel Board becomes the team's engineering hub for humans and agents, covering code review, tasks and agent communication. GitHub keeps only pull requests, and Discord is set aside during the experiment. Checkpoint on Thursday 2026-12-10, a soft date that can be extended or changed. — Carl agreed to Sweetman's proposal.
