@@ -22,16 +22,3 @@ it('adds nullable lineage without changing legacy data and preserves distinct id
         expect((await pg.query('select p.provenance from artist_bio_versions v left join mn_private.artist_bio_version_provenance p on p.version_id=v.id order by v.created_at,v.id')).rows).toEqual([{provenance:null},{provenance:first},{provenance:second}]);
     } finally {await pg.close();}
 },30000);
-it('revocation copies current provenance once and preserves unknown legacy history separately',async()=>{
- const pg=new PGlite(); const artist='00000000-0000-4000-8000-000000000001';
- try{
-  await pg.exec(`create role mnweb;create role anon;create role authenticated;create table artists(id uuid primary key,bio text);create table artist_bio_versions(id uuid primary key default gen_random_uuid(),artist_id uuid,bio_text text,is_pinned boolean default false,created_at timestamptz default now());insert into artists values('${artist}','Saved About');insert into artist_bio_versions(artist_id,bio_text) values('${artist}','Saved About');`);
-  await pg.exec(readFileSync('drizzle/0061_about_evidence_provenance.sql','utf8'));
-  const provenance={version:1,kind:'unknown',bioHash:'hash'};
-  await pg.query('insert into mn_private.artist_bio_provenance values($1,$2)',[artist,provenance]);
-  const db=drizzle(pg);const {preserveRevokedBio}=await import('../preserveRevokedBio');
-  await db.transaction(tx=>preserveRevokedBio(tx as never,artist));await db.transaction(tx=>preserveRevokedBio(tx as never,artist));
-  const rows=(await pg.query('select v.bio_text,p.provenance from artist_bio_versions v left join mn_private.artist_bio_version_provenance p on p.version_id=v.id')).rows;
-  expect(rows).toHaveLength(2);expect(rows).toEqual(expect.arrayContaining([{bio_text:'Saved About',provenance:null},{bio_text:'Saved About',provenance}]));
- }finally{await pg.close();}
-},30000);

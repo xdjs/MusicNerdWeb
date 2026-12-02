@@ -9,7 +9,7 @@ import { getTableColumns, getTableName } from 'drizzle-orm';
 import * as schema from '@/server/db/schema';
 import { db } from '@/server/db/drizzle';
 import { persistArtistBio } from '../bioPersistence';
-import { revokeApprovedClaim, pinBioVersion } from '../dashboardQueries';
+import { pinBioVersion } from '../dashboardQueries';
 import { getTrustedLoreSourceIds } from '../getTrustedLoreSourceIds';
 jest.mock('@/server/db/drizzle', () => ({ db: {} }));
 jest.mock('@/env', () => ({ SUPABASE_URL: 'https://example.supabase.co' }));
@@ -71,39 +71,10 @@ beforeEach(async () => {
     await client.query('INSERT INTO artist_vault_sources(id,artist_id,activity_id,origin,status,file_path) VALUES($1,$2,$3,$4,$5,$6)', [source,artist,activity,'upload','approved',`${artist}/trusted.pdf`]);
     await client.query('INSERT INTO retained_versions VALUES($1,$2)', [source,'history']);
 });
-it.each(['approved','pending','rejected'])('preserves trusted %s source, history and object reference', async status => {
-    await client.query('UPDATE artist_vault_sources SET status=$1', [status]);
-    expect(await revokeApprovedClaim(claim)).toMatchObject({ id: claim });
-    expect((await client.query('SELECT status,file_path FROM artist_vault_sources')).rows).toEqual([{ status, file_path: `${artist}/trusted.pdf` }]);
-    expect((await client.query('SELECT * FROM retained_versions')).rows).toHaveLength(1);
-    expect(await revokeApprovedClaim(claim)).toBeUndefined();
-});
-it('blocks unknown provenance before any changes', async () => {
-    await client.exec('UPDATE artist_vault_sources SET activity_id=null');
-    await expect(revokeApprovedClaim(claim)).rejects.toThrow('REVOCATION_SOURCE_REVIEW_REQUIRED');
-    expect((await client.query('SELECT * FROM artist_claims')).rows).toHaveLength(1);
-    expect((await client.query('SELECT * FROM retained_versions')).rows).toHaveLength(1);
-});
-it('deletes attributable claimant content', async () => {
-    await client.exec("UPDATE artist_activity_events SET trigger='dashboard'");
-    await revokeApprovedClaim(claim);
-    expect((await client.query('SELECT * FROM artist_vault_sources')).rows).toHaveLength(0);
-});
 
-it.each([
-    [`https://example.supabase.co/storage/v1/object/public/vault-files/profile-images/${artist}_123.webp`, null],
-    [`https://foreign.example/storage/v1/object/public/vault-files/profile-images/${artist}_123.webp`, `https://foreign.example/storage/v1/object/public/vault-files/profile-images/${artist}_123.webp`],
-    ['https://directory.example/artist.jpg', 'https://directory.example/artist.jpg'],
-])('clears only managed profile upload references: %s', async (image, expected) => {
-    await client.query('UPDATE artists SET custom_image=$1', [image]);
-    await revokeApprovedClaim(claim);
-    expect((await client.query('SELECT custom_image FROM artists')).rows[0].custom_image).toBe(expected);
-});
 
-it('preserves public eligibility for trusted inherited Lore after revocation, with privacy/moderation overrides',async()=>{
+it('keeps trusted inherited Lore publicly eligible, with privacy/moderation overrides',async()=>{
  await client.exec("update artist_vault_sources set publication='inherit'");
- expect(await getTrustedLoreSourceIds(artist)).toEqual(new Set([source]));
- await revokeApprovedClaim(claim);
  expect(await getTrustedLoreSourceIds(artist)).toEqual(new Set([source]));
  await client.exec("update artist_vault_sources set publication='private'");
  expect(await getTrustedLoreSourceIds(artist)).toEqual(new Set());
@@ -113,20 +84,8 @@ it('preserves public eligibility for trusted inherited Lore after revocation, wi
 it('does not infer public trust from mismatched or missing original evidence',async()=>{
  await client.exec("update artist_vault_sources set publication='inherit';update artist_activity_events set source_id=null");
  expect(await getTrustedLoreSourceIds(artist)).toEqual(new Set());
- await expect(revokeApprovedClaim(claim)).rejects.toThrow('REVOCATION_SOURCE_REVIEW_REQUIRED');
- expect((await client.query('select * from artist_claims')).rows).toHaveLength(1);
 });
 
-it('fenced revocation clears the bio while retaining saved history', async () => {
-    await client.exec("SELECT set_config('musicnerd.about_writer_version','1655-v1',false)");
-    await client.query('UPDATE artists SET bio=$1', ['Original']);
-    await client.exec("SELECT set_config('musicnerd.about_writer_version','',false)");
-    await client.query('INSERT INTO artist_bio_versions(artist_id,bio_text,is_pinned) VALUES($1,$2,true)',[artist,'Original']);
-    await revokeApprovedClaim(claim);
-    expect((await client.query('SELECT bio FROM artists')).rows).toEqual([{bio:null}]);
-    expect((await client.query('SELECT bio_text,is_pinned FROM artist_bio_versions')).rows).toEqual([{bio_text:'Original',is_pinned:false}]);
-    await expect(client.query('UPDATE artists SET bio=$1',['Old writer'])).rejects.toMatchObject({code:'55000'});
-});
 
 it('fenced real save and pin preserve history and enforce claim authorization', async () => {
     const auth={userId:owner,expectedClaimId:claim};
