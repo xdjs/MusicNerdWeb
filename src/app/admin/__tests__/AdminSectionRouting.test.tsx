@@ -11,7 +11,6 @@ jest.mock('@/server/utils/queries/userQueries', () => ({ getUserById: jest.fn(),
 jest.mock('@/server/utils/queries/dashboardQueries', () => ({ getAllClaims: jest.fn() }));
 jest.mock('@/server/utils/contributions/getAdminReviewQueue', () => ({ getAdminReviewQueue: jest.fn() }));
 jest.mock('@/server/utils/activity/getArtistActivity', () => ({ getArtistActivity: jest.fn() }));
-jest.mock('@/app/actions/serverActions', () => ({ approveUgcAdminAction: jest.fn() }));
 jest.mock('@/app/actions/dashboardActions', () => ({ updateSourceStatus: jest.fn() }));
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }),
