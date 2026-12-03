@@ -41,3 +41,11 @@ test('In Process stays in Support but is never a listening destination, even wit
     expect(getListeningLinks(noStreaming, saved)).toEqual([]);
     expect(getProfileLinks(noStreaming, saved, 'support')).toEqual([expect.objectContaining({ siteName: 'inprocess' })]);
 });
+
+test('a Kickstarter profile goes under Support with the local icon, even before urlmap marks it monetized', () => {
+    const kickstarter = link('kickstarter', { artistUrl: 'https://www.kickstarter.com/profile/iman', cardPlatformName: 'Kickstarter' });
+    expect(getProfileLinks(artist, [kickstarter], 'links')).toEqual([expect.objectContaining({ siteName: 'spotify' }), expect.objectContaining({ siteName: 'deezer' })]);
+    expect(getProfileLinks(artist, [kickstarter], 'support')).toEqual([
+        { siteName: 'kickstarter', href: 'https://www.kickstarter.com/profile/iman', label: 'Kickstarter', iconSrc: '/siteIcons/kickstarter_icon.svg' },
+    ]);
+});

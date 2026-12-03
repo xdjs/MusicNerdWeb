@@ -30,6 +30,7 @@ const PLATFORM_DOMAINS_EXTRA: Record<string, string[]> = {
     foundation: ["foundation.app"],
     imdb: ["imdb.com"],
     inprocess: ["inprocess.world"],
+    kickstarter: ["kickstarter.com"],
     lens: ["hey.xyz", "lens.xyz"],
     linktree: ["linktr.ee"],
     mirror: ["mirror.xyz"],

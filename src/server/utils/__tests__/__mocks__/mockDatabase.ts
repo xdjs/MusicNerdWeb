@@ -122,6 +122,7 @@ export const createMockArtist = (id: string, name: string, spotify: string): Art
     customImage: null,
     deezer: null,
     subvert: null,
+    kickstarter: null,
     bluesky: null,
     inprocess: null,
     linkOrder: null,
