@@ -2,18 +2,8 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { EditModeContext } from '@/app/_components/EditModeContext';
 
-const getKnowledgeDoc = jest.fn();
-const correctDocClaim = jest.fn();
-const undoDocCorrection = jest.fn();
-// The API calls, translated back to (artistId, ...args) so each test reads as the action it covers.
-jest.mock('@/lib/musicNerdApi/requestMusicNerdApi', () => ({
-    requestMusicNerdApi: (path, init = {}) => {
-        const artistId = path.split('/')[3];
-        if (path.endsWith('/knowledge-doc')) return getKnowledgeDoc(artistId);
-        if (init.method === 'POST') return correctDocClaim(artistId, init.body.claim, init.body.kind, init.body.correction);
-        return undoDocCorrection(artistId, path.split('/').pop());
-    },
-}));
+import { getKnowledgeDoc, correctDocClaim, undoDocCorrection } from '@/test/__mocks__/knowledgeDocApi';
+jest.mock('@/lib/musicNerdApi/requestMusicNerdApi', () => jest.requireActual('@/test/__mocks__/knowledgeDocApi'));
 
 jest.mock('@/lib/musicNerdApi/musicNerdApiUrl', () => ({
     musicNerdApiUrl: (path) => `https://api.example.test${path}`,

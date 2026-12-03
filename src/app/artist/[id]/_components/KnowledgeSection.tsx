@@ -258,10 +258,7 @@ export default function KnowledgeSection({ artistId }: { artistId: string }) {
         const key = claimKey(claim);
         const optimistic: Correction = { id: `pending-${key}`, claim: key, kind, correction: fix ?? null };
         setCorrections(prev => [...prev.filter(c => c.claim !== key), optimistic]);
-        const res = await requestMusicNerdApi(`/api/artist/${artistId}/knowledge-doc/corrections`, {
-            method: "POST",
-            body: { claim, kind, correction: fix ?? null },
-        });
+        const res = await requestMusicNerdApi(`/api/artist/${artistId}/knowledge-doc/corrections`, { method: "POST", body: { claim, kind, correction: fix ?? null } });
         if (!res.success) {
             setCorrections(prev => prev.filter(c => c.id !== optimistic.id));
             setError(res.error);

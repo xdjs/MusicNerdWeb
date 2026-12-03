@@ -16,17 +16,8 @@ jest.mock('@/hooks/useArtistBio', () => ({
 
 import { useArtistBio } from '@/hooks/useArtistBio';
 
-const getArtistBioVersions = jest.fn().mockResolvedValue({ success: true, versions: [] });
-const pinBioVersion = jest.fn().mockResolvedValue({ success: true });
-const unpinBio = jest.fn().mockResolvedValue({ success: true });
-const deleteBioVersion = jest.fn();
-jest.mock('@/lib/musicNerdApi/requestMusicNerdApi', () => ({
-  requestMusicNerdApi: (path: string, init?: { method?: string; body?: { versionId?: string } }) => {
-    if (path.endsWith('/versions')) return getArtistBioVersions(path);
-    if (path.endsWith('/pin')) return init?.method === 'PUT' ? pinBioVersion(init.body?.versionId, path) : unpinBio(path);
-    return deleteBioVersion(path);
-  },
-}));
+import { getArtistBioVersions } from '@/test/__mocks__/bioVersionsApi';
+jest.mock('@/lib/musicNerdApi/requestMusicNerdApi', () => jest.requireActual('@/test/__mocks__/bioVersionsApi'));
 
 describe('BlurbSection', () => {
     const defaultProps = {
