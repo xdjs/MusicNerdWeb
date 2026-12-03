@@ -80,6 +80,7 @@ const mockArtist: Artist = {
     customImage: null,
     deezer: null,
     subvert: null,
+    kickstarter: null,
     bluesky: null,
     inprocess: null,
     linkOrder: null,

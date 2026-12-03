@@ -7,6 +7,7 @@ const WRITABLE_LINK_COLUMNS = new Set([
   "foundation", "lastfm", "linkedin", "soundxyz", "mirror", "glassnode",
   "spotifyusername", "bandcampfan", "tellie", "lens", "cameo", "farcaster",
   "supercollector", "ens", "subvert", "bluesky", "inprocess",
+  "kickstarter",
 ]);
 
 export function assertWritableLinkColumn(columnName: string): void {
