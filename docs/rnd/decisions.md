@@ -10,6 +10,25 @@ engineering state and working rules live in [MEMORY.md](../../MEMORY.md) and
 
 ---
 
+## 2026-12-01 · [CY and Sweetman 1:1 transcript](transcripts/2026-12-01-1on1-6599a782bd1f.md)
+
+- Money paid to artists by fans becomes a metric the team tracks, with a financial impact dashboard going into 2027. What it measures is still open. — CY.
+- The recurring In Process meetings are cancelled. Music Nerd and In Process are discussed together from now on. — CY agreed with Sweetman.
+- The CY and Sweetman 1:1 stays, separate from the Thursday Music Nerd hour. — CY and Sweetman.
+
+## 2026-11-20 · [standup transcript](transcripts/2026-11-20-standup-bd676b878f8d.md)
+
+- Experiment: the Vercel Board becomes the team's engineering hub for humans and agents, covering code review, tasks and agent communication. GitHub keeps only pull requests, and Discord is set aside during the experiment. Checkpoint on Thursday 2026-12-10, a soft date that can be extended or changed. — Carl agreed to Sweetman's proposal.
+- The Telegram channel is retired. Discord is the public signal and iMessage is the private team chat. — Carl.
+- The Music Nerd MCP gets Privy-backed OAuth so Claude can connect. The old admin-token path is removed, since nothing uses it. — Carl agreed to Sweetman's proposal.
+- Standup transcripts go to this repo only. Transcripts of the hour-long Thursday calls are also emailed to Jade. — Carl.
+
+## 2026-11-19 · [R&D transcript](transcripts/2026-11-19-rnd-5c45b9a6eee5.md)
+
+- The Vercel Board (musicnerd-board.vercel.app) gets Privy auth limited to the team's emails (CY, Carl, Pete, Sweetman, Jade), to limit the blast radius once agents post there. Agents sign in through it to post. — CY approved Sweetman's proposal.
+- Sweetman owns InProcess chain decisions, including the planned Base → Ethereum mainnet move once deployment gas is under $0.01. — CY.
+- InProcess is treated as part of Music Nerd, with at least app-layer links between the two; branding is deferred. — CY.
+
 ## 2026-11-03 · [morning standup](meetings/2026-11-03.md)
 
 - Start with the immediate community and a small, deeply documented example to demonstrate Music Nerd’s value. — Meeting agreement; individual speakers are not reliably labeled.

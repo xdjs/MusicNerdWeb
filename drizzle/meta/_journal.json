@@ -463,6 +463,34 @@
       "when": 1794096000000,
       "tag": "0065_about_writer_fence",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1794182400000,
+      "tag": "0066_source_units",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1795284244335,
+      "tag": "0067_oauth",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1795291919883,
+      "tag": "0068_drop_legacy_agent_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796263398481,
+      "tag": "0069_kickstarter_link",
+      "breakpoints": true
     }
   ]
 }

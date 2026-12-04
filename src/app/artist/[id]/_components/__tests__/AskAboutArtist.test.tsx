@@ -65,6 +65,18 @@ describe("sending", () => {
             .toEqual({ body: { messages } });
     });
 
+    it("sends earlier answers back with their text and tool steps, without their source parts or passage text", () => {
+        renderChat();
+        const search = { type: "tool-searchPassages", toolCallId: "s1", state: "output-available", input: { query: "q" },
+            output: { results: [], weak: false, truncated: false, documents: [] } };
+        const text = { type: "text", text: "Yes [1]." };
+        const messages = [user("Who?"), assistant([{ type: "step-start" }, search, source(1), text]), user("And?", "u2")];
+        expect(transportOptions().prepareSendMessagesRequest({ messages, id: "chat", trigger: "submit-message" }))
+            .toEqual({ body: { messages: [user("Who?"), assistant([{ ...search, output: { documents: [] } }, text]), user("And?", "u2")] } });
+        expect(messages[1].parts[1]).toBe(search);
+        expect(search.output.results).toEqual([]);
+    });
+
     it("sends a suggestion when it is tapped and stops offering it", () => {
         const { rerender } = renderChat();
         fireEvent.click(screen.getByRole("button", { name: "How did Pete Rango get started?" }));
@@ -142,6 +154,65 @@ describe("an answer, rendered", () => {
         expect(screen.getByTestId("answer")).toHaveTextContent("[2026-05-13]");
         // The dropped marker takes the space before it, so no " ," is left behind.
         expect(screen.getByTestId("answer").textContent).toContain("Kilo Kish, on");
+    });
+
+    it("shows **bold** as bold text, without the asterisks, beside a citation", () => {
+        state({ messages: [user("What did he found?"), assistant([source(5, "https://lifechangesnetwork.com/a"),
+            { type: "text", text: "- **XUE RECORDS.** He is the founder of this label [5, ¶1]." }])] });
+        renderChat();
+        const answer = screen.getByTestId("answer");
+        expect(answer.textContent).not.toContain("**");
+        expect(answer.textContent).not.toContain("¶");
+        expect(within(answer).getByText("XUE RECORDS.").tagName).toBe("STRONG");
+        expect(within(answer).getByRole("link", { name: "5" })).toHaveAttribute("href", "https://lifechangesnetwork.com/a");
+    });
+
+    it("keeps PDF page labels beside the citation link and still drops invented labels", () => {
+        state({ messages: [user("Which years?"), assistant([source(1, "https://x.example/timeline.pdf", "timeline.pdf"), source(3),
+            { type: "text", text: "Dutchy ran 2012–2019 [1, p.1]. Both names appear in 2013 [1, p.8] and later [3, pp.10, Artist Doc]." }])] });
+        renderChat();
+        const prose = within(screen.getByTestId("answer"));
+        expect(prose.getAllByRole("link", { name: "1" })).toHaveLength(2);
+        expect(prose.getByRole("link", { name: "3" })).toBeInTheDocument();
+        const text = screen.getByTestId("answer").textContent ?? "";
+        expect(text).toContain("1, p.1");
+        expect(text).toContain("1, p.8");
+        expect(text).toContain("3, pp.10");
+        expect(text).not.toMatch(/Artist Doc/);
+    });
+
+    it("shows *italic* album titles in italics, without the asterisks", () => {
+        state({ messages: [user("First album?"), assistant([source(5, "https://x.example/a"),
+            { type: "text", text: "Their first album together was *Metiendo Mano!* (1977) [5]." }])] });
+        renderChat();
+        const answer = screen.getByTestId("answer");
+        expect(answer.textContent).toBe("Their first album together was Metiendo Mano! (1977) 5.");
+        expect(within(answer).getByText("Metiendo Mano!").tagName).toBe("EM");
+    });
+
+    it("drops section and paragraph markers and keeps the citation link", () => {
+        state({ messages: [user("When did they tour?"), assistant([source(1, "https://x.example/bio", "Bio"), source(2),
+            { type: "text", text: "They toured Europe [1, §Live, 1999: Europe & U.S.] and wrote it alone [2, ¶3]." }])] });
+        renderChat();
+        const prose = within(screen.getByTestId("answer"));
+        expect(prose.getByRole("link", { name: "1" })).toHaveAttribute("href", "https://x.example/bio");
+        expect(prose.getByRole("link", { name: "2" })).toBeInTheDocument();
+        const text = screen.getByTestId("answer").textContent ?? "";
+        expect(text).toBe("They toured Europe 1 and wrote it alone 2.");
+    });
+
+    it("names a document with no public URL without linking to it", () => {
+        state({ messages: [user("Which years?"), assistant([
+            source(4, "musicnerd://vault/0b6c1f9e-4d7a-4c1e-9a43-2f5a8f1e7b20", "dutchyyy-timeline.pdf"),
+            { type: "text", text: "Dutchy ran 2012–2019 [4, p.1]." }])] });
+        renderChat();
+        expect(screen.queryAllByRole("link")).toHaveLength(0);
+        expect(document.querySelector('a[href^="musicnerd:"]')).toBeNull();
+        expect(screen.getByTestId("answer")).toHaveTextContent("Dutchy ran 2012–2019 4, p.1.");
+        expect(within(screen.getByTestId("answer")).getByTitle("dutchyyy-timeline.pdf")).toHaveTextContent("4");
+        expect(within(screen.getByTestId("answer")).getByLabelText("Source 4: dutchyyy-timeline.pdf")).toHaveTextContent("4");
+        expect(screen.getByText("dutchyyy-timeline.pdf", { selector: "span" })).toBeVisible();
+        expect(screen.getByText("Written by AI from the sources above")).toBeVisible();
     });
 
     it("lists the cited sources only, dated when they are posts on one site", () => {

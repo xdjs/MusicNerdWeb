@@ -1,4 +1,4 @@
-import { customType, pgSchema, pgTable, primaryKey, pgPolicy, check, bigint, text, boolean, uuid, timestamp, date, jsonb, numeric, index, uniqueIndex, foreignKey, integer, pgEnum, unique } from "drizzle-orm/pg-core"
+import { customType, vector, pgSchema, pgTable, primaryKey, pgPolicy, check, bigint, text, boolean, uuid, timestamp, date, jsonb, numeric, index, uniqueIndex, foreignKey, integer, pgEnum, unique } from "drizzle-orm/pg-core"
 import { relations, sql } from "drizzle-orm"
 
 export const platformType = pgEnum("platform_type", ['social', 'web3', 'listen'])
@@ -174,6 +174,7 @@ export const artists = pgTable("artists", {
 	subvert: text(),
 	bluesky: text(),
 	inprocess: text(),
+	kickstarter: text(),
 }, (table) => [
 	index("artists_added_by_created_at_idx").using("btree", table.addedBy.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
 	index("artists_lcname_btree_idx").using("btree", table.lcname.asc().nullsLast().op("text_ops")),
@@ -292,43 +293,6 @@ export const urlmap = pgTable("urlmap", {
 	pgPolicy("mnweb_insert_urlmap", { as: "permissive", for: "insert", to: ["mnweb"] }),
 	pgPolicy("mnweb_select_urlmap", { as: "permissive", for: "select", to: ["mnweb"] }),
 	pgPolicy("mnweb_update_urlmap", { as: "permissive", for: "update", to: ["mnweb"] }),
-]);
-
-export const mcpApiKeys = pgTable("mcp_api_keys", {
-	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
-	keyHash: text("key_hash").notNull().unique(),
-	label: text().notNull(),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`now()`).notNull(),
-	revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'string' }),
-}, (table) => [
-	pgPolicy("mnweb_select_mcp_api_keys", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
-	pgPolicy("mnweb_insert_mcp_api_keys", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
-	pgPolicy("mnweb_update_mcp_api_keys", { as: "permissive", for: "update", to: ["mnweb"], using: sql`true` }),
-	// No DELETE policy for mnweb — keys are soft-deleted via revoked_at UPDATE, not hard-deleted
-]);
-
-// Append-only audit log — no UPDATE or DELETE policies granted to application role.
-export const mcpAuditLog = pgTable("mcp_audit_log", {
-	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
-	artistId: uuid("artist_id").notNull(),
-	field: text().notNull(),
-	action: text().notNull(),
-	submittedUrl: text("submitted_url"),
-	oldValue: text("old_value"),
-	newValue: text("new_value"),
-	apiKeyHash: text("api_key_hash").notNull(), // Intentionally not a FK — audit records survive key deletion
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`now()`).notNull(),
-}, (table) => [
-	foreignKey({
-		columns: [table.artistId],
-		foreignColumns: [artists.id],
-		name: "mcp_audit_log_artist_id_fkey"
-	}),
-	index("idx_mcp_audit_log_artist_id").using("btree", table.artistId.asc().nullsLast().op("uuid_ops")),
-	index("idx_mcp_audit_log_created_at").using("btree", table.createdAt.desc().nullsLast()),
-	index("idx_mcp_audit_log_api_key_hash_created_at").using("btree", table.apiKeyHash.asc().nullsLast(), table.createdAt.desc().nullsLast()),
-	pgPolicy("mnweb_select_mcp_audit_log", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
-	pgPolicy("mnweb_insert_mcp_audit_log", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
 ]);
 
 export const artistClaims = pgTable("artist_claims", {
@@ -633,60 +597,6 @@ export const artistMappingExclusions = pgTable("artist_mapping_exclusions", {
   // No DELETE policy for mnweb — exclusions are cleared via direct DB access, not the app role
 ]);
 
-export const agentHeartbeats = pgTable("agent_heartbeats", {
-	id: uuid().default(sql`gen_random_uuid()`).primaryKey().notNull(),
-	workerId: text("worker_id").notNull().unique(),
-	apiKeyHash: text("api_key_hash").notNull(),
-	status: text().notNull().default('starting'),
-	currentRun: integer("current_run"),
-	batchPlatform: text("batch_platform"),
-	batchSize: integer("batch_size"),
-	message: text(),
-	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }).default(sql`now()`).notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).default(sql`now()`).notNull(),
-	config: jsonb(),
-}, (table) => [
-	index("idx_agent_heartbeats_updated_at").using("btree", table.updatedAt.desc().nullsLast()),
-	pgPolicy("mnweb_select_agent_heartbeats", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
-	pgPolicy("mnweb_insert_agent_heartbeats", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
-	pgPolicy("mnweb_update_agent_heartbeats", { as: "permissive", for: "update", to: ["mnweb"], using: sql`true` }),
-]);
-
-export const agentRuns = pgTable("agent_runs", {
-	id: uuid().default(sql`gen_random_uuid()`).primaryKey().notNull(),
-	workerId: text("worker_id").notNull(),
-	apiKeyHash: text("api_key_hash").notNull(),
-	runNumber: integer("run_number").notNull(),
-	platform: text().notNull().default('deezer'),
-	status: text().notNull().default('running'),
-	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }).default(sql`now()`).notNull(),
-	endedAt: timestamp("ended_at", { withTimezone: true, mode: 'string' }),
-	wallTimeSecs: integer("wall_time_secs"),
-	claudeTimeSecs: integer("claude_time_secs"),
-	apiTimeSecs: integer("api_time_secs"),
-	turns: integer(),
-	batchSize: integer("batch_size"),
-	resolved: integer().default(0),
-	excluded: integer().default(0),
-	skipped: integer().default(0),
-	errors: integer().default(0),
-	highConfidence: integer("high_confidence").default(0),
-	mediumConfidence: integer("medium_confidence").default(0),
-	conflicts: integer().default(0),
-	nameMismatches: integer("name_mismatches").default(0),
-	tooAmbiguous: integer("too_ambiguous").default(0),
-	exitCode: integer("exit_code"),
-	failCategory: text("fail_category"),
-	failReason: text("fail_reason"),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`now()`).notNull(),
-}, (table) => [
-	uniqueIndex("idx_agent_runs_worker_run").using("btree", table.workerId.asc().nullsLast(), table.runNumber.asc().nullsLast()),
-	index("idx_agent_runs_started_at").using("btree", table.startedAt.desc().nullsLast()),
-	pgPolicy("mnweb_select_agent_runs", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
-	pgPolicy("mnweb_insert_agent_runs", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
-	pgPolicy("mnweb_update_agent_runs", { as: "permissive", for: "update", to: ["mnweb"], using: sql`true` }),
-])
-
 // Post-claim onboarding: ingested social posts (Instagram today). A scraped
 // feed includes posts authored by OTHER people where the artist is a
 // collaborator — `owner_username` + `is_own_post` are load-bearing, never
@@ -749,7 +659,7 @@ export const artistResearchJobs = pgTable("artist_research_jobs", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
 }, (table) => [
-	check("artist_research_jobs_kind_check", sql`${table.kind} in ('social_ingest', 'caption_extract', 'lore_refresh', 'source_search', 'latest_refresh', 'source_extract', 'question_research', 'spotify_match', 'interview_prepare', 'catalog_match')`),
+	check("artist_research_jobs_kind_check", sql`${table.kind} in ('social_ingest', 'caption_extract', 'lore_refresh', 'source_search', 'latest_refresh', 'source_extract', 'question_research', 'spotify_match', 'interview_prepare', 'catalog_match', 'unit_sync')`),
 	check("artist_research_jobs_status_check", sql`${table.status} in ('pending','running','done','failed') or (${table.status} = 'queued' and ${table.kind} = 'source_extract' and coalesce(${table.state}->>'version','') = '2' and coalesce(${table.state}->>'autoSourceId','') <> '')`),
 	uniqueIndex("artist_research_jobs_one_live").on(table.artistId, table.kind).where(sql`${table.status} in ('pending', 'running')`),
 	uniqueIndex("artist_research_jobs_auto_source_live").on(table.artistId, sql`(${table.state}->>'autoSourceId')`)
@@ -1383,4 +1293,89 @@ export const legacyBioPublications = mnPrivate.table("legacy_bio_publications", 
 }, table => [
     check("legacy_bio_publications_hash", sql`${table.bioHash} ~ '^[a-f0-9]{64}$'`),
     pgPolicy("mnweb_legacy_bio_publications_select", {for: "select", to: ["mnweb"], using: sql`true`}),
+]).enableRLS();
+
+const tsvector = customType<{data: string; driverData: string}>({dataType() { return 'tsvector'; }});
+
+// Page-level text units for grounded chat retrieval; written by the API unit_sync job.
+export const sourceUnits = pgTable("source_units", {
+	id: uuid().default(sql`extensions.uuid_generate_v4()`).primaryKey().notNull(),
+	sourceKind: text("source_kind").notNull(),
+	sourceId: uuid("source_id").notNull(),
+	artistId: uuid("artist_id").notNull().references(() => artists.id, { onDelete: "cascade" }),
+	sourceRevision: text("source_revision").notNull(),
+	unitIndex: integer("unit_index").notNull(),
+	locator: text().notNull(),
+	title: text(),
+	url: text(),
+	text: text().notNull(),
+	textHash: text("text_hash").notNull(),
+	tokens: integer().notNull(),
+	ocr: boolean().default(false).notNull(),
+	ingestVersion: integer("ingest_version").notNull(),
+	search: tsvector().generatedAlwaysAs(sql`to_tsvector('english', coalesce(title, '') || ' ' || text)`).notNull(),
+	embedding: vector("embedding", { dimensions: 1536 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).default(sql`(now() at time zone 'utc')`).notNull(),
+}, table => [
+	unique("source_units_source_unit").on(table.sourceKind, table.sourceId, table.unitIndex),
+	index("source_units_artist").using("btree", table.artistId, table.sourceKind, table.sourceId),
+	index("source_units_search").using("gin", table.search),
+	index("source_units_embedding").using("hnsw", table.embedding.op("vector_cosine_ops")),
+	check("source_units_source_kind", sql`${table.sourceKind} IN ('vault','social','evidence')`),
+	pgPolicy("mnweb_select_source_units", { for: "select", to: ["mnweb"], using: sql`true` }),
+	pgPolicy("mnweb_insert_source_units", { for: "insert", to: ["mnweb"], withCheck: sql`true` }),
+	pgPolicy("mnweb_update_source_units", { for: "update", to: ["mnweb"], using: sql`true`, withCheck: sql`true` }),
+	pgPolicy("mnweb_delete_source_units", { for: "delete", to: ["mnweb"], using: sql`true` }),
+]).enableRLS();
+
+// OAuth for the Music Nerd MCP (MusicNerdAPI `/api/oauth`, #1696). Server-only; tokens are stored as SHA-256 hex.
+// One row per registered client (dynamic client registration); `id` is the OAuth `client_id`.
+export const oauthClients = pgTable("oauth_clients", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	name: text().notNull(),
+	redirectUris: text("redirect_uris").array().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).default(sql`now()`).notNull(),
+}, table => [
+	check("oauth_clients_name", sql`char_length(${table.name}) BETWEEN 1 AND 200`),
+	pgPolicy("mnweb_select_oauth_clients", { for: "select", to: ["mnweb"], using: sql`true` }),
+	pgPolicy("mnweb_insert_oauth_clients", { for: "insert", to: ["mnweb"], withCheck: sql`true` }),
+]).enableRLS();
+
+// One row per connection (a member approving a client); deleting it revokes every token issued under it.
+export const oauthGrants = pgTable("oauth_grants", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	clientId: uuid("client_id").notNull().references(() => oauthClients.id, { onDelete: "cascade" }),
+	userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).default(sql`now()`).notNull(),
+	lastUsedAt: timestamp("last_used_at", { withTimezone: true, mode: "string" }),
+}, table => [
+	index("oauth_grants_user").using("btree", table.userId, table.createdAt.desc()),
+	index("oauth_grants_client").using("btree", table.clientId),
+	pgPolicy("mnweb_select_oauth_grants", { for: "select", to: ["mnweb"], using: sql`true` }),
+	pgPolicy("mnweb_insert_oauth_grants", { for: "insert", to: ["mnweb"], withCheck: sql`true` }),
+	pgPolicy("mnweb_update_oauth_grants", { for: "update", to: ["mnweb"], using: sql`true`, withCheck: sql`true` }),
+	pgPolicy("mnweb_delete_oauth_grants", { for: "delete", to: ["mnweb"], using: sql`true` }),
+]).enableRLS();
+
+// Authorization codes, access and refresh tokens under a grant. Codes and refresh tokens are single use
+// (`used_at`); refresh tokens have no expiry and last until the grant is deleted.
+export const oauthTokens = pgTable("oauth_tokens", {
+	hash: text().primaryKey().notNull(),
+	kind: text().notNull(),
+	grantId: uuid("grant_id").notNull().references(() => oauthGrants.id, { onDelete: "cascade" }),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: "string" }),
+	usedAt: timestamp("used_at", { withTimezone: true, mode: "string" }),
+	codeChallenge: text("code_challenge"),
+	redirectUri: text("redirect_uri"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).default(sql`now()`).notNull(),
+}, table => [
+	index("oauth_tokens_grant").using("btree", table.grantId),
+	check("oauth_tokens_hash", sql`${table.hash} ~ '^[0-9a-f]{64}$'`),
+	check("oauth_tokens_kind", sql`${table.kind} IN ('code','access','refresh')`),
+	check("oauth_tokens_expiry", sql`(${table.kind} = 'refresh') = (${table.expiresAt} IS NULL)`),
+	check("oauth_tokens_code", sql`(${table.kind} = 'code') = (${table.codeChallenge} IS NOT NULL AND ${table.redirectUri} IS NOT NULL)`),
+	pgPolicy("mnweb_select_oauth_tokens", { for: "select", to: ["mnweb"], using: sql`true` }),
+	pgPolicy("mnweb_insert_oauth_tokens", { for: "insert", to: ["mnweb"], withCheck: sql`true` }),
+	pgPolicy("mnweb_update_oauth_tokens", { for: "update", to: ["mnweb"], using: sql`true`, withCheck: sql`true` }),
+	pgPolicy("mnweb_delete_oauth_tokens", { for: "delete", to: ["mnweb"], using: sql`true` }),
 ]).enableRLS();

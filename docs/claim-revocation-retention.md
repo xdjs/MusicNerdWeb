@@ -1,5 +1,7 @@
 # Claim revocation: retain verified trusted contributions
 
+> **2026-12-02:** revocation moved to MusicNerdAPI ([xdjs/MusicNerdAPI#102](https://github.com/xdjs/MusicNerdAPI/pull/102), `POST /api/admin/claims/{id}/revoke`), a port of the Web behaviour below. Web's `revokeApprovedClaim`, `classifyRevokedSource` and `preserveRevokedBio` are deleted in MusicNerdWeb#1640; the admin table calls the API.
+
 Local candidate only. Separate from MusicNerdWeb #1655. Not released or live-verified.
 
 ## Problem and change

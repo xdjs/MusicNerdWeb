@@ -3,8 +3,8 @@ import type { ArtistLink } from '@/server/utils/queries/artistQueries';
 import { latestExternalUrl } from '@/lib/artist/artistLatest';
 import type { ProfileLink, LinkSection } from './artistProfileLinks';
 
-const SUPPORT = new Set(['bandcamp', 'inprocess', 'supercollector', 'subvert']);
-const LOCAL_ICONS: Record<string, string> = { bandcamp: '/siteIcons/bandcamp_icon.svg', soundcloud: '/siteIcons/soundcloud_icon.svg', audius: '/siteIcons/audius_icon.svg', youtube: '/siteIcons/youtube_icon.svg', youtubechannel: '/siteIcons/youtube_icon.svg', subvert: '/siteIcons/subvert_icon.jpg', inprocess: '/siteIcons/inprocess_icon.svg' };
+const SUPPORT = new Set(['bandcamp', 'inprocess', 'supercollector', 'subvert', 'kickstarter']);
+const LOCAL_ICONS: Record<string, string> = { bandcamp: '/siteIcons/bandcamp_icon.svg', soundcloud: '/siteIcons/soundcloud_icon.svg', audius: '/siteIcons/audius_icon.svg', youtube: '/siteIcons/youtube_icon.svg', youtubechannel: '/siteIcons/youtube_icon.svg', subvert: '/siteIcons/subvert_icon.jpg', inprocess: '/siteIcons/inprocess_icon.svg', kickstarter: '/siteIcons/kickstarter_icon.svg' };
 export function getProfileLinks(artist: Pick<Artist, 'spotify' | 'deezer'>, links: ArtistLink[], section: LinkSection): ProfileLink[] {
     const result: ProfileLink[] = [];
     if (section === 'links') {
