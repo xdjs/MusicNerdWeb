@@ -12,7 +12,7 @@ import SourcePublicationControl from "./SourcePublicationControl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { searchWebForSources } from "@/app/actions/dashboardActions";
+import { searchWebForCallerSources } from "@/lib/source/searchWebForCallerSources";
 import { requestArtistSources } from "@/lib/source/requestArtistSources";
 import { SOURCE_TYPE_COLORS, type SourceType } from "@/lib/source/sourceTypes";
 import type { ArtistVaultSource } from "@/server/db/DbTypes";
@@ -227,7 +227,7 @@ export default function VaultManager({ artistId, pendingSources, approvedSources
   async function handleWebSearch() {
     setSearching(true);
     try {
-      const res = await searchWebForSources(artistId);
+      const res = await searchWebForCallerSources(artistId);
       if (res.success) {
         // Derive both the count shown and the list update from the same array, so the
         // toast can never claim "Found N" while nothing actually renders.

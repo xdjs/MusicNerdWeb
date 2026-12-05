@@ -1,7 +1,8 @@
 'use client';
 
 import { useContext, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import { getAccessToken } from '@privy-io/react-auth';
 import { EditModeContext } from '@/app/_components/EditModeContext';
 import { setSourcePublicationAction } from '@/app/actions/setSourcePublicationAction';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,7 @@ import type { ArtistVaultSource } from '@/server/db/DbTypes';
 /** Shown only to administrators; the server independently authorizes every decision. */
 export default function SourcePublicationControl({ source }: { source: ArtistVaultSource }) {
   const { editingBlocked } = useContext(EditModeContext);
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const [publication, setPublication] = useState(source.publication ?? 'inherit');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -20,9 +21,10 @@ export default function SourcePublicationControl({ source }: { source: ArtistVau
     setSaving(true);
     setMessage('');
     try {
-      const result = await setSourcePublicationAction({ sourceId: source.id, publication, expectedUpdatedAt: source.updatedAt ?? null });
+      const token = await getAccessToken().catch(() => null);
+      const result = await setSourcePublicationAction({ sourceId: source.id, publication, expectedUpdatedAt: source.updatedAt ?? null }, token);
       setMessage(result.success ? 'Publication decision saved.' : result.error ?? 'Could not save. Reload and try again.');
-      if (result.success) router.refresh();
+      if (result.success) void queryClient.invalidateQueries({ queryKey: ['artistEditor', source.artistId] });
     } catch { setMessage('Could not confirm the decision. Reload before trying again.'); }
     finally { setSaving(false); }
   }
