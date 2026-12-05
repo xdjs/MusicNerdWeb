@@ -9,7 +9,6 @@ import { getTableColumns, getTableName } from 'drizzle-orm';
 import * as schema from '@/server/db/schema';
 import { db } from '@/server/db/drizzle';
 import { persistArtistBio } from '../bioPersistence';
-import { pinBioVersion } from '../dashboardQueries';
 import { getTrustedLoreSourceIds } from '../getTrustedLoreSourceIds';
 jest.mock('@/server/db/drizzle', () => ({ db: {} }));
 jest.mock('@/env', () => ({ SUPABASE_URL: 'https://example.supabase.co' }));
@@ -87,14 +86,13 @@ it('does not infer public trust from mismatched or missing original evidence',as
 });
 
 
-it('fenced real save and pin preserve history and enforce claim authorization', async () => {
+it('fenced real saves preserve history and enforce claim authorization', async () => {
     const auth={userId:owner,expectedClaimId:claim};
     await persistArtistBio(artist,'Saved edit',{ownership:auth});
-    const saved=(await client.query('SELECT id FROM artist_bio_versions WHERE bio_text=$1',['Saved edit'])).rows[0];
     await persistArtistBio(artist,'Second edit',{ownership:auth});
-    await pinBioVersion(saved.id,artist,auth);
-    expect((await client.query('SELECT bio FROM artists')).rows).toEqual([{bio:'Saved edit'}]);
+    expect((await client.query('SELECT bio_text FROM artist_bio_versions WHERE bio_text=$1',['Saved edit'])).rows).toHaveLength(1);
+    expect((await client.query('SELECT bio FROM artists')).rows).toEqual([{bio:'Second edit'}]);
     await expect(persistArtistBio(artist,'Bad',{ownership:{...auth,expectedClaimId:id(99)}})).rejects.toThrow('ownership changed');
-    expect((await client.query('SELECT bio FROM artists')).rows).toEqual([{bio:'Saved edit'}]);
+    expect((await client.query('SELECT bio FROM artists')).rows).toEqual([{bio:'Second edit'}]);
     await expect(client.query('UPDATE artists SET bio=$1',['Old writer'])).rejects.toMatchObject({code:'55000'});
 });

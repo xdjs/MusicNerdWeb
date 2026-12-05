@@ -2,14 +2,8 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { EditModeContext } from '@/app/_components/EditModeContext';
 
-const getKnowledgeDoc = jest.fn();
-const correctDocClaim = jest.fn();
-const undoDocCorrection = jest.fn();
-jest.mock('@/app/actions/dashboardActions', () => ({
-    getKnowledgeDoc: (...a) => getKnowledgeDoc(...a),
-    correctDocClaim: (...a) => correctDocClaim(...a),
-    undoDocCorrection: (...a) => undoDocCorrection(...a),
-}));
+import { getKnowledgeDoc, correctDocClaim, undoDocCorrection } from '@/test/__mocks__/knowledgeDocApi';
+jest.mock('@/lib/musicNerdApi/requestMusicNerdApi', () => jest.requireActual('@/test/__mocks__/knowledgeDocApi'));
 
 jest.mock('@/lib/musicNerdApi/musicNerdApiUrl', () => ({
     musicNerdApiUrl: (path) => `https://api.example.test${path}`,
@@ -100,7 +94,7 @@ describe('KnowledgeSection', () => {
         renderEditing();
         fireEvent.click(await screen.findByTitle('Not me'));
         await waitFor(() => expect(correctDocClaim).toHaveBeenCalledWith(
-            'a1', "Won the i-Standard's Music Producers competition with Parris Pierce.", 'wrong', undefined,
+            'a1', "Won the i-Standard's Music Producers competition with Parris Pierce.", 'wrong', null,
         ));
         expect(await screen.findByText(/you said this isn't you/i)).toBeInTheDocument();
     });
@@ -127,7 +121,7 @@ describe('KnowledgeSection', () => {
     });
 
     it('says so plainly when there is no document yet', async () => {
-        getKnowledgeDoc.mockResolvedValue({ success: true, content: undefined, sources: [], corrections: [] });
+        getKnowledgeDoc.mockResolvedValue({ success: true, content: null, sources: [], corrections: [] });
         renderEditing();
         expect(await screen.findByText(/nothing here yet/i)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /look again/i })).toBeEnabled();

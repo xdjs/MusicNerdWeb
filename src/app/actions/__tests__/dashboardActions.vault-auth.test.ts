@@ -16,10 +16,6 @@ jest.mock('@/server/utils/queries/dashboardQueries', () => ({
   deleteVaultSources: jest.fn(),
   updateVaultSourceType: jest.fn(),
   updateVaultSourceContent: jest.fn(),
-  getBioVersionsByArtistId: jest.fn(),
-  saveBioVersion: jest.fn(),
-  pinBioVersion: jest.fn(),
-  deleteBioVersion: jest.fn(),
 }));
 jest.mock('@/server/utils/queries/vaultWebSearch', () => ({ searchAndPopulateVault: jest.fn() }));
 jest.mock('@/server/utils/queries/artistBioQuery', () => ({ generateArtistBio: jest.fn() }));

@@ -6,6 +6,7 @@ import HeroSection from '@/app/artist/[id]/_components/HeroSection';
 import { trackEvent } from '@/lib/analytics/trackEvent';
 import { musicNerdApiUrl } from '@/lib/musicNerdApi/musicNerdApiUrl';
 jest.mock('@/lib/analytics/trackEvent', () => ({ trackEvent: jest.fn() }));
+jest.mock('@/lib/musicNerdApi/requestMusicNerdApi', () => jest.requireActual('@/test/__mocks__/bioVersionsApi'));
 const toast = jest.fn();
 jest.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
 const researchNone = { profiles: null, vault: null, interview: null, publish: null };
@@ -32,7 +33,6 @@ describe('HeroSection image upload overlay', () => {
     expect(screen.queryByLabelText(/change photo/i)).not.toBeInTheDocument();
   });
 });
-
 
 describe('Museum hero', () => {
   it('uses the supplied portrait and real listening destination', () => {

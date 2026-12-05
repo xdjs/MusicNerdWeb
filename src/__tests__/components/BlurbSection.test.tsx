@@ -16,12 +16,8 @@ jest.mock('@/hooks/useArtistBio', () => ({
 
 import { useArtistBio } from '@/hooks/useArtistBio';
 
-jest.mock('@/app/actions/dashboardActions', () => ({
-    getArtistBioVersions: jest.fn().mockResolvedValue({ success: true, versions: [] }),
-    pinBioVersionAction: jest.fn().mockResolvedValue({ success: true }),
-    unpinBioAction: jest.fn().mockResolvedValue({ success: true }),
-}));
-import { getArtistBioVersions } from '@/app/actions/dashboardActions';
+import { getArtistBioVersions } from '@/test/__mocks__/bioVersionsApi';
+jest.mock('@/lib/musicNerdApi/requestMusicNerdApi', () => jest.requireActual('@/test/__mocks__/bioVersionsApi'));
 
 describe('BlurbSection', () => {
     const defaultProps = {
@@ -35,6 +31,7 @@ describe('BlurbSection', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+        getArtistBioVersions.mockResolvedValue({ success: true, versions: [] });
         // Default mock implementation
         mockUseArtistBio.mockReturnValue({
             bio: 'Test bio content',
@@ -45,7 +42,7 @@ describe('BlurbSection', () => {
     });
 
     it('explicitly selecting a saved version rebases the editor and locks it', async () => {
-        (getArtistBioVersions as jest.Mock).mockResolvedValueOnce({ success: true, versions: [
+        getArtistBioVersions.mockResolvedValue({ success: true, versions: [
             { id: 'v1', bioText: 'Selected saved bio', isPinned: false, createdAt: '2026-01-01' },
         ] });
         render(<EditModeContext.Provider value={{ isEditing: true, canEdit: true, toggle: jest.fn() }}><BlurbSection {...defaultProps} /></EditModeContext.Provider>);
