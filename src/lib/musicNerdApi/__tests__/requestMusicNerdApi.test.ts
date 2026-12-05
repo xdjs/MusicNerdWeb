@@ -13,7 +13,7 @@ it('GETs with bearer authorization and returns the body as success', async () =>
   respond(200, { status: 'ok', versions: [] });
   expect(await requestMusicNerdApi('/api/artistBio/a1/versions')).toEqual({ success: true, status: 'ok', versions: [] });
   expect(fetch).toHaveBeenCalledWith('https://api-preview.test/api/artistBio/a1/versions', {
-    method: 'GET', headers: { Authorization: 'Bearer private-token' }, credentials: 'omit', cache: 'no-store',
+    method: 'GET', headers: { Authorization: 'Bearer private-token' }, credentials: 'omit', redirect: 'error', cache: 'no-store',
   });
 });
 
@@ -22,7 +22,7 @@ it('sends a JSON body', async () => {
   await requestMusicNerdApi('/api/artistBio/a1/pin', { method: 'PUT', body: { versionId: 'v1' } });
   expect(fetch).toHaveBeenCalledWith('https://api-preview.test/api/artistBio/a1/pin', {
     method: 'PUT', headers: { Authorization: 'Bearer private-token', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ versionId: 'v1' }), credentials: 'omit', cache: 'no-store',
+    body: JSON.stringify({ versionId: 'v1' }), credentials: 'omit', redirect: 'error', cache: 'no-store',
   });
 });
 

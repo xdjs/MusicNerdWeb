@@ -24,6 +24,7 @@ export async function requestMusicNerdApi<T = Record<string, unknown>>(
       headers: { Authorization: `Bearer ${token}`, ...(hasBody ? { 'Content-Type': 'application/json' } : {}) },
       ...(hasBody ? { body: JSON.stringify(init.body) } : {}),
       credentials: 'omit',
+      redirect: 'error',
       cache: 'no-store',
     });
     const data = await response.json().catch(() => ({}));
