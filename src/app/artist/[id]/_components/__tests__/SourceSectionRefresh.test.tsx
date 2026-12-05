@@ -10,7 +10,8 @@ import VaultSection from '../VaultSection';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: jest.fn() }) }));
 jest.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: jest.fn() }) }));
-jest.mock('@/app/actions/dashboardActions', () => ({ searchWebForSources: jest.fn() }));
+jest.mock('@/lib/source/searchArtistSources', () => ({ searchArtistSources: jest.fn() }));
+jest.mock('@tanstack/react-query', () => ({ ...jest.requireActual('@tanstack/react-query'), useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));
 jest.mock('@/lib/source/requestArtistSources', () => ({ requestArtistSources: jest.fn() }));
 jest.mock('../SuggestedLinkReview', () => function SuggestedLinkReview(){return null;});
 jest.mock('../BioVersionHistory', () => function BioVersionHistory() { return null; });

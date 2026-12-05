@@ -16,8 +16,8 @@ jest.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: jest.fn() }),
 }));
 
-jest.mock('@/app/actions/dashboardActions', () => ({
-  searchWebForSources: jest.fn().mockResolvedValue({ success: true, count: 2 }),
+jest.mock('@/lib/source/searchArtistSources', () => ({
+  searchArtistSources: jest.fn().mockResolvedValue({ success: true, count: 2 }),
 }));
 jest.mock('@/lib/source/requestArtistSources', () => ({
   requestArtistSources: jest.fn().mockResolvedValue({ success: true, count: 1 }),
@@ -25,8 +25,9 @@ jest.mock('@/lib/source/requestArtistSources', () => ({
 import { requestArtistSources } from '@/lib/source/requestArtistSources';
 import { setSourcePublicationAction } from '@/app/actions/setSourcePublicationAction';
 jest.mock('@/app/actions/setSourcePublicationAction', () => ({ setSourcePublicationAction: jest.fn() }));
-jest.mock('@tanstack/react-query', () => ({ ...jest.requireActual('@tanstack/react-query'), useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));
-import { searchWebForSources } from '@/app/actions/dashboardActions';
+const mockInvalidateQueries = jest.fn();
+jest.mock('@tanstack/react-query', () => ({ ...jest.requireActual('@tanstack/react-query'), useQueryClient: () => ({ invalidateQueries: mockInvalidateQueries }) }));
+import { searchArtistSources } from '@/lib/source/searchArtistSources';
 
 const pending = [{ id: 'p1', artistId: 'a1', url: 'http://e/1', title: 'Pending One', status: 'pending' }];
 const approved = [{ id: 'ap1', artistId: 'a1', url: 'http://e/2', title: 'Approved One', status: 'approved' }];
@@ -148,18 +149,21 @@ describe('VaultManager', () => {
     await waitFor(() => expect(requestArtistSources).toHaveBeenCalledWith('a1', { method: 'DELETE', sourceId: 'p1' }));
   });
 
-  it('web search: found sources appear in Pending immediately, no refresh prompt', async () => {
-    searchWebForSources.mockResolvedValueOnce({
-      success: true,
-      count: 1,
-      sources: [{ id: 'ws1', artistId: 'a1', url: 'http://found/1', title: 'Found Source', status: 'pending' }],
-    });
+  it('web search: runs the API search and re-reads the editor sources, no refresh prompt', async () => {
+    searchArtistSources.mockResolvedValueOnce({ success: true, count: 1 });
     renderEditing(true);
     fireEvent.click(screen.getByRole('button', { name: /search web for sources/i }));
-    // The found source appears without any manual page refresh...
-    await waitFor(() => expect(screen.getByText('Found Source')).toBeInTheDocument());
-    // ...and the user is never told to refresh.
+    await waitFor(() => expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['artistEditor', 'a1'] }));
+    expect(searchArtistSources).toHaveBeenCalledWith('a1');
     expect(screen.queryByText(/refresh to review/i)).not.toBeInTheDocument();
+  });
+
+  it('web search: nothing found leaves the editor sources alone', async () => {
+    searchArtistSources.mockResolvedValueOnce({ success: true, count: 0 });
+    renderEditing(true);
+    fireEvent.click(screen.getByRole('button', { name: /search web for sources/i }));
+    await waitFor(() => expect(searchArtistSources).toHaveBeenCalled());
+    expect(mockInvalidateQueries).not.toHaveBeenCalledWith({ queryKey: ['artistEditor', 'a1'] });
   });
 
   it('add-by-URL: typing a URL and clicking Add POSTs the source', async () => {

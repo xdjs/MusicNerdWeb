@@ -12,7 +12,8 @@ import SourcePublicationControl from "./SourcePublicationControl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { searchWebForCallerSources } from "@/lib/source/searchWebForCallerSources";
+import { searchArtistSources } from "@/lib/source/searchArtistSources";
+import { useQueryClient } from "@tanstack/react-query";
 import { requestArtistSources } from "@/lib/source/requestArtistSources";
 import { SOURCE_TYPE_COLORS, type SourceType } from "@/lib/source/sourceTypes";
 import type { ArtistVaultSource } from "@/server/db/DbTypes";
@@ -33,6 +34,7 @@ export default function VaultManager({ artistId, pendingSources, approvedSources
   const { isEditing } = useContext(EditModeContext);
   const { toast } = useToast();
   const router = useRouter();
+  const queryClient = useQueryClient();
   // Server refreshes can resolve a newly uploaded source's contributor while
   // the local lists preserve optimistic approvals/deletions.
   const contributorNames = useMemo(() => new Map(
@@ -227,18 +229,11 @@ export default function VaultManager({ artistId, pendingSources, approvedSources
   async function handleWebSearch() {
     setSearching(true);
     try {
-      const res = await searchWebForCallerSources(artistId);
+      const res = await searchArtistSources(artistId);
       if (res.success) {
-        // Derive both the count shown and the list update from the same array, so the
-        // toast can never claim "Found N" while nothing actually renders.
-        const found = res.sources ?? [];
-        if (found.length === 0) {
-          toast({ title: "No new sources found" });
-        } else {
-          // Show the found sources immediately in the pending list — no manual refresh.
-          setPending(prev => [...found, ...prev]);
-          toast({ title: `Found ${found.length} source(s)`, description: "Added below for you to review." });
-        }
+        // Re-read the editor's sources so what was found shows in Pending without a reload.
+        if (res.count) void queryClient.invalidateQueries({ queryKey: ["artistEditor", artistId] });
+        toast(res.count ? { title: `Found ${res.count} source(s)`, description: "Added below for you to review." } : { title: "No new sources found" });
       } else {
         toast({ title: "Search failed", description: res.error ?? "Please try again", variant: "destructive" });
       }
