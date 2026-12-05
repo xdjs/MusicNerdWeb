@@ -25,6 +25,7 @@ jest.mock('@/lib/source/requestArtistSources', () => ({
 import { requestArtistSources } from '@/lib/source/requestArtistSources';
 import { setSourcePublicationAction } from '@/app/actions/setSourcePublicationAction';
 jest.mock('@/app/actions/setSourcePublicationAction', () => ({ setSourcePublicationAction: jest.fn() }));
+jest.mock('@tanstack/react-query', () => ({ ...jest.requireActual('@tanstack/react-query'), useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));
 import { searchWebForSources } from '@/app/actions/dashboardActions';
 
 const pending = [{ id: 'p1', artistId: 'a1', url: 'http://e/1', title: 'Pending One', status: 'pending' }];
@@ -255,13 +256,13 @@ it.each(['inherit', 'private'])('uses refreshed publication and exact revision f
   fireEvent.change(screen.getByPlaceholderText(/add a source by url/i), { target: { value: 'https://example.com/unsaved' } });
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'public' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save publication' }));
-  await waitFor(() => expect(setSourcePublicationAction).toHaveBeenCalledWith({ sourceId: 'ap1', publication: 'public', expectedUpdatedAt: original.updatedAt }));
+  await waitFor(() => expect(setSourcePublicationAction).toHaveBeenCalledWith({ sourceId: 'ap1', publication: 'public', expectedUpdatedAt: original.updatedAt }, 'privy-token'));
   await screen.findByText('Publication decision saved.');
   rerender(view(revised));
   fireEvent.change(screen.getByRole('combobox'), { target: { value: nextPublication } });
   expect(screen.getByRole('button', { name: 'Save publication' })).toBeEnabled();
   fireEvent.click(screen.getByRole('button', { name: 'Save publication' }));
-  await waitFor(() => expect(setSourcePublicationAction).toHaveBeenLastCalledWith({ sourceId: 'ap1', publication: nextPublication, expectedUpdatedAt: revised.updatedAt }));
+  await waitFor(() => expect(setSourcePublicationAction).toHaveBeenLastCalledWith({ sourceId: 'ap1', publication: nextPublication, expectedUpdatedAt: revised.updatedAt }, 'privy-token'));
   expect(setSourcePublicationAction).toHaveBeenCalledTimes(2);
   expect(screen.getByPlaceholderText(/add a source by url/i)).toHaveValue('https://example.com/unsaved');
 });
@@ -279,5 +280,5 @@ it('refreshes a changed revision even when publication stays public', async () =
   rerender(view(revised));
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'private' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save publication' }));
-  await waitFor(() => expect(setSourcePublicationAction).toHaveBeenCalledWith({ sourceId: 'ap1', publication: 'private', expectedUpdatedAt: revised.updatedAt }));
+  await waitFor(() => expect(setSourcePublicationAction).toHaveBeenCalledWith({ sourceId: 'ap1', publication: 'private', expectedUpdatedAt: revised.updatedAt }, 'privy-token'));
 });
