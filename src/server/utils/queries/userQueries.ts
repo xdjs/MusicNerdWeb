@@ -77,18 +77,6 @@ export function getUserDisplayName(user: Parameters<typeof publicUserName>[0]): 
     return publicUserName(user);
 }
 
-export async function getAllUsers() {
-    const session = await getServerAuthSession();
-    if (!session) throw new Error("Unauthorized");
-    try {
-        const result = await db.query.users.findMany();
-        return result ?? [];
-    } catch (e) {
-        console.error("error getting all users", e);
-        throw new Error("Error getting all users");
-    }
-}
-
 // ============================================================================
 // Privy Authentication Functions
 // ============================================================================

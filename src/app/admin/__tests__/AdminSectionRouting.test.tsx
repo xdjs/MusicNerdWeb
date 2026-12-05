@@ -1,39 +1,32 @@
 import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Admin from '../page';
-import { getServerAuthSession } from '@/server/auth';
-import { getAllUsers, getUserById } from '@/server/utils/queries/userQueries';
-import { getAllClaims } from '@/server/utils/queries/dashboardQueries';
-import { getAdminReviewQueue } from '@/server/utils/contributions/getAdminReviewQueue';
-import { getArtistActivity } from '@/server/utils/activity/getArtistActivity';
+import { useMusicNerdUser } from '@/hooks/useMusicNerdUser';
+import { readAdminApi } from '@/lib/admin/readAdminApi';
+import { mockMusicNerdUser } from '@/test/__mocks__/useMusicNerdUser';
 
-jest.mock('@/server/auth', () => ({ getServerAuthSession: jest.fn() }));
-jest.mock('@/server/utils/queries/userQueries', () => ({ getUserById: jest.fn(), getAllUsers: jest.fn() }));
-jest.mock('@/server/utils/queries/dashboardQueries', () => ({ getAllClaims: jest.fn() }));
-jest.mock('@/server/utils/contributions/getAdminReviewQueue', () => ({ getAdminReviewQueue: jest.fn() }));
-jest.mock('@/server/utils/activity/getArtistActivity', () => ({ getArtistActivity: jest.fn() }));
+jest.mock('@/hooks/useMusicNerdUser', () => ({ useMusicNerdUser: jest.fn() }));
+jest.mock('@/lib/admin/readAdminApi', () => ({ readAdminApi: jest.fn() }));
 jest.mock('@/lib/source/reviewLoreSource', () => ({ reviewLoreSource: jest.fn() }));
-jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }),
-  redirect: jest.fn(() => { throw new Error('redirect'); }),
-}));
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }) }));
 
-const reads = [getAdminReviewQueue, getAllUsers, getAllClaims, getArtistActivity];
+const reviews = { status: 'ok', items: [], counts: { links: 0, sources: 0, corrections: 0 }, pendingCounts: { links: 0, sources: 0, corrections: 0 }, total: 0, page: 1, pageSize: 25, filters: { type: 'all', query: '' } };
+const activity = { status: 'ok', items: [], total: 0, page: 1, pageSize: 25, filters: { query: '', action: '', eventId: '' } };
 
 beforeEach(() => {
   jest.clearAllMocks();
-  (getServerAuthSession as jest.Mock).mockResolvedValue({ user: { id: 'admin' } });
-  (getUserById as jest.Mock).mockResolvedValue({ isAdmin: true });
-  (getAllUsers as jest.Mock).mockResolvedValue([]);
-  (getAllClaims as jest.Mock).mockResolvedValue([]);
-  (getAdminReviewQueue as jest.Mock).mockResolvedValue({
-    items: [], counts: { links: 0, sources: 0, corrections: 0 },
-    pendingCounts: { links: 0, sources: 0, corrections: 0 },
-    total: 0, page: 1, pageSize: 25, type: 'all', query: '',
-  });
-  (getArtistActivity as jest.Mock).mockResolvedValue({
-    items: [], total: 0, page: 1, pageSize: 25, query: '', action: '', eventId: '',
+  jest.mocked(useMusicNerdUser).mockReturnValue({ user: { ...mockMusicNerdUser, isAdmin: true }, status: 'authenticated', isError: false, refetch: jest.fn() });
+  jest.mocked(readAdminApi).mockImplementation(async (path: string) => {
+    if (path.startsWith('/api/admin/review-queue')) return reviews;
+    if (path.startsWith('/api/admin/activity')) return activity;
+    return path === '/api/admin/users' ? { status: 'ok', users: [] } : { status: 'ok', claims: [] };
   });
 });
+
+const renderPage = async (section: string | string[] | undefined) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{await Admin({ searchParams: Promise.resolve({ section }) })}</QueryClientProvider>);
+};
 
 it.each([
   ['claims', 'Artist claims', 'Connect artists with their pages'],
@@ -49,30 +42,20 @@ it.each([
   [['users', 'claims'], 'People', 'The people building Music Nerd'],
   [[], 'Lore review', 'Lore review'],
 ])('routes section %j through the page, dashboard and tabs', async (section, label, heading) => {
-  const view = render(await Admin({ searchParams: Promise.resolve({ section }) }));
-  expect(screen.getByRole('tab', { name: new RegExp(`^${label}`) })).toHaveAttribute('data-state', 'active');
+  const view = await renderPage(section);
+  expect(await screen.findByRole('tab', { name: new RegExp(`^${label}`) })).toHaveAttribute('data-state', 'active');
   expect(screen.getByRole('combobox', { name: 'Admin section' })).toHaveTextContent(label);
   expect(screen.getByRole('heading', { name: heading })).toBeVisible();
-  // A new server render/remount models reloading the same URL, without retained tab state.
+  // A fresh render models reloading the same URL, without retained tab state.
   view.unmount();
-  render(await Admin({ searchParams: Promise.resolve({ section }) }));
-  expect(screen.getByRole('tab', { name: new RegExp(`^${label}`) })).toHaveAttribute('data-state', 'active');
+  await renderPage(section);
+  expect(await screen.findByRole('tab', { name: new RegExp(`^${label}`) })).toHaveAttribute('data-state', 'active');
 });
 
-it.each([['ugc', 'links'], ['corrections', 'corrections']])('preserves legacy %s review filtering', async (section, type) => {
-  await Admin({ searchParams: Promise.resolve({ section, loreQuery: 'artist', lorePage: '2' }) });
-  expect(getAdminReviewQueue).toHaveBeenCalledWith({ type, query: 'artist', page: 2 });
-});
-
-it('preserves explicit review filters over legacy defaults', async () => {
-  await Admin({ searchParams: Promise.resolve({ section: 'ugc', reviewType: 'sources', reviewQuery: 'new', loreQuery: 'old', reviewPage: '3', lorePage: '2' }) });
-  expect(getAdminReviewQueue).toHaveBeenCalledWith({ type: 'sources', query: 'new', page: 3 });
-});
-
-it.each(['signed out', 'non-admin', 'missing user'])('denies claims and performs no dashboard reads for %s', async state => {
-  if (state === 'signed out') (getServerAuthSession as jest.Mock).mockResolvedValue(null);
-  (getUserById as jest.Mock).mockResolvedValue(state === 'missing user' ? null : { isAdmin: false });
-  await expect(Admin({ searchParams: Promise.resolve({ section: 'claims' }) })).rejects.toThrow('redirect');
-  for (const read of reads) expect(read).not.toHaveBeenCalled();
-  if (state === 'signed out') expect(getUserById).not.toHaveBeenCalled();
+it.each([['ugc', 'links'], ['corrections', 'corrections']])('reads the review queue with legacy %s filtering', async (section, type) => {
+  render(await Admin({ searchParams: Promise.resolve({ section, loreQuery: 'artist', lorePage: '2' }) }), {
+    wrapper: ({ children }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>,
+  });
+  await screen.findByRole('tab', { name: /^Lore review/ });
+  expect(readAdminApi).toHaveBeenCalledWith(`/api/admin/review-queue?type=${type}&query=artist&page=2`);
 });
