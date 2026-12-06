@@ -19,7 +19,6 @@ jest.mock('@/server/utils/queries/dashboardQueries', () => ({
 jest.mock('@/server/utils/queries/vaultWebSearch', () => ({ searchAndPopulateVault: jest.fn() }));
 jest.mock('@/server/utils/queries/artistBioQuery', () => ({ generateArtistBio: jest.fn() }));
 jest.mock('@/server/utils/fetchPageContent', () => ({ fetchPageContent: jest.fn() }));
-jest.mock('@/server/utils/queries/discord', () => ({ sendDiscordMessage: jest.fn() }));
 
 describe('vault action authorization', () => {
   beforeEach(() => { jest.resetModules(); jest.clearAllMocks(); });

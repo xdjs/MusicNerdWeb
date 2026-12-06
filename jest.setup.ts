@@ -215,7 +215,6 @@ process.on('uncaughtException', (error) => {
 
 // Ensure no Discord webhook during unit tests unless explicitly set
 // @ts-ignore
-delete (process.env as any).DISCORD_WEBHOOK_URL;
 
 // Mock musicPlatformData to prevent ESM p-limit import chain in consumer tests.
 // Tests for the providers themselves (spotifyProvider.test.ts, deezerProvider.test.ts,
