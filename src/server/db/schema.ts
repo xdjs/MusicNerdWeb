@@ -659,7 +659,7 @@ export const artistResearchJobs = pgTable("artist_research_jobs", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
 }, (table) => [
-	check("artist_research_jobs_kind_check", sql`${table.kind} in ('social_ingest', 'caption_extract', 'lore_refresh', 'source_search', 'latest_refresh', 'source_extract', 'question_research', 'spotify_match', 'interview_prepare', 'catalog_match', 'unit_sync')`),
+	check("artist_research_jobs_kind_check", sql`${table.kind} in ('social_ingest', 'caption_extract', 'lore_refresh', 'source_search', 'latest_refresh', 'source_extract', 'question_research', 'spotify_match', 'interview_prepare', 'catalog_match', 'unit_sync', 'stories_generate')`),
 	check("artist_research_jobs_status_check", sql`${table.status} in ('pending','running','done','failed') or (${table.status} = 'queued' and ${table.kind} = 'source_extract' and coalesce(${table.state}->>'version','') = '2' and coalesce(${table.state}->>'autoSourceId','') <> '')`),
 	uniqueIndex("artist_research_jobs_one_live").on(table.artistId, table.kind).where(sql`${table.status} in ('pending', 'running')`),
 	uniqueIndex("artist_research_jobs_auto_source_live").on(table.artistId, sql`(${table.state}->>'autoSourceId')`)
@@ -677,6 +677,42 @@ export const artistResearchJobs = pgTable("artist_research_jobs", {
 	pgPolicy("mnweb_insert_artist_research_jobs", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
 	pgPolicy("mnweb_update_artist_research_jobs", { as: "permissive", for: "update", to: ["mnweb"], using: sql`true`, withCheck: sql`true` }),
 	pgPolicy("mnweb_delete_artist_research_jobs", { as: "permissive", for: "delete", to: ["mnweb"], using: sql`true` }),
+]);
+
+// An artist's stories (#1724), ported from Music Nerd TV's nuggets. One set per
+// artist; a stories_generate job replaces the whole set in one transaction.
+export const artistStories = pgTable("artist_stories", {
+	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
+	artistId: uuid("artist_id").notNull().references(() => artists.id, { onDelete: "cascade" }),
+	position: integer().notNull(),
+	/** 'artist' | 'discovery' | 'support' (support is always last). */
+	kind: text().notNull(),
+	headline: text().notNull(),
+	text: text().notNull(),
+	sourceUrl: text("source_url"),
+	sourceTitle: text("source_title"),
+	imageUrl: text("image_url"),
+	imageFocusX: numeric("image_focus_x"),
+	imageFocusY: numeric("image_focus_y"),
+	imageCredit: text("image_credit"),
+	kicker: text(),
+	recommendedArtistName: text("recommended_artist_name"),
+	recommendedArtistId: uuid("recommended_artist_id").references(() => artists.id, { onDelete: "set null" }),
+	recommendedArtistUrl: text("recommended_artist_url"),
+	ctaLabel: text("cta_label"),
+	ctaUrl: text("cta_url"),
+	ctaProvider: text("cta_provider"),
+	generatedAt: timestamp("generated_at", { withTimezone: true, mode: 'string' }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
+}, (table) => [
+	unique("artist_stories_artist_position").on(table.artistId, table.position),
+	check("artist_stories_kind_check", sql`${table.kind} in ('artist', 'discovery', 'support')`),
+	check("artist_stories_source_check", sql`${table.kind} = 'support' or (${table.sourceUrl} is not null and ${table.sourceTitle} is not null)`),
+	check("artist_stories_cta_check", sql`${table.kind} <> 'support' or (${table.ctaLabel} is not null and ${table.ctaUrl} is not null and ${table.ctaProvider} is not null)`),
+	pgPolicy("mnweb_select_artist_stories", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
+	pgPolicy("mnweb_insert_artist_stories", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
+	pgPolicy("mnweb_update_artist_stories", { as: "permissive", for: "update", to: ["mnweb"], using: sql`true`, withCheck: sql`true` }),
+	pgPolicy("mnweb_delete_artist_stories", { as: "permissive", for: "delete", to: ["mnweb"], using: sql`true` }),
 ]);
 
 // Public Ask About results are private to the server database role until the
