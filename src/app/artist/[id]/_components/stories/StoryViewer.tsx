@@ -1,27 +1,23 @@
 "use client";
 
-import { useCallback, useState } from "react";
 import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { Story } from "@/lib/stories/types";
 import StoryCard from "./StoryCard";
 import StoryProgress from "./StoryProgress";
-import { useStoryTimer } from "./useStoryTimer";
+import { useStoryViewer } from "./useStoryViewer";
 
 /** The stories, full screen on a phone and a phone-shaped card over the blurred page on desktop. */
 export default function StoryViewer({ stories, artistName, onClose }: { stories: Story[]; artistName: string; onClose: () => void }) {
-    const [index, setIndex] = useState(0);
-    const next = useCallback(() => index + 1 < stories.length ? setIndex(index + 1) : onClose(), [index, stories.length, onClose]);
-    const previous = () => setIndex(Math.max(0, index - 1));
-    const progress = useStoryTimer(index, next);
+    const { index, progress, next, previous, onKeyDown } = useStoryViewer(stories.length, onClose);
     const story = stories[index];
     const arrow = "hidden h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 disabled:opacity-30 sm:flex";
     return <Dialog.Root open onOpenChange={open => !open && onClose()}>
         <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md" />
             <Dialog.Content aria-describedby={undefined}
-                onKeyDown={e => { if (e.key === "ArrowRight") next(); if (e.key === "ArrowLeft") previous(); }}
+                onKeyDown={onKeyDown}
                 className="fixed inset-0 z-50 flex items-center justify-center gap-4 outline-none">
                 <Dialog.Title className="sr-only">{`${artistName}'s stories, ${index + 1} of ${stories.length}`}</Dialog.Title>
                 <button type="button" aria-label="Previous story" disabled={index === 0} onClick={previous} className={arrow}><ChevronLeft /></button>

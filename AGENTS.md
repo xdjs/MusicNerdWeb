@@ -55,6 +55,10 @@ repeated identical failures require root-cause investigation, not another blind 
 Use npm (versions in `package.json`; CI configuration in `.github/workflows/ci.yml`).
 Match surrounding style, use `@/` imports, keep components server-side unless interactivity
 requires a client component, and await Next.js route params.
+Components render; they don't hold logic. Put a component's state and effects (`useState`,
+`useEffect`, `useRef`, `useCallback`, data fetching, timers, listeners) in a hook beside it
+(`useStoryButton` for `StoryButton`) and have the component call it, so each file has one job
+(Sweetman, 2026-12-08).
 
 Run focused regression tests while editing. Before a code PR, run `npm run ci`
 (TypeScript, lint, Jest with coverage, production build). Setup and no-secret
