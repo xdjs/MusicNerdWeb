@@ -1,26 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
 /** How long each story shows before moving on. */
 export const STORY_MS = 6000;
-const TICK_MS = 100;
 
 /**
- * The current story's progress, 0 to 1, calling `onDone` when it's full. Restarts when `index`
- * changes.
+ * Calls `onDone` once the current story has shown for `STORY_MS`, and starts over when `index`
+ * changes. One timeout per story, so a story can't be skipped by a late re-render; the progress
+ * bar is a CSS animation of the same length (`StoryProgress`), so it fills smoothly.
  *
  * @param index - The story showing.
  * @param onDone - Moves to the next story.
- * @returns The progress.
  */
 export function useStoryTimer(index: number, onDone: () => void) {
-    const [elapsed, setElapsed] = useState(0);
+    const done = useRef(onDone);
+    done.current = onDone;
     useEffect(() => {
-        setElapsed(0);
-        const timer = setInterval(() => setElapsed(e => e + TICK_MS), TICK_MS);
-        return () => clearInterval(timer);
+        const timer = setTimeout(() => done.current(), STORY_MS);
+        return () => clearTimeout(timer);
     }, [index]);
-    useEffect(() => { if (elapsed >= STORY_MS) onDone(); }, [elapsed, onDone]);
-    return Math.min(elapsed / STORY_MS, 1);
 }
