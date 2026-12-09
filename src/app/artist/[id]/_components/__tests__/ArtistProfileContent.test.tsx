@@ -6,6 +6,7 @@ import { render, screen, within } from "@testing-library/react";
 // test covers what it owns: the hero's bio, the link editors' mode, and that the
 // page runs hero through Ask sheet.
 jest.mock("../HeroSection", () => ({ __esModule: true, default: ({ bio, statusBadge, listenLinks, children }) => <section data-testid="hero" data-listen={listenLinks.map(link => link.href).join(",")} data-bio={bio ?? ""}><div data-testid="image-status">{statusBadge}</div>{children}</section> }));
+jest.mock("../stories/StoryButton", () => ({ __esModule: true, default: ({ canRegenerate }) => <span data-testid="story-button" data-can={String(canRegenerate)} /> }));
 jest.mock("../ClaimButton", () => ({ __esModule: true, default: () => <button>claim</button> }));
 jest.mock("@/app/_components/EditModeToggle", () => ({ __esModule: true, default: function MockEditToggle() { const {canEdit} = React.useContext(require("@/app/_components/EditModeContext").EditModeContext); return canEdit ? <button>edit</button> : null; } }));
 jest.mock("../ProfileSectionNav", () => ({ __esModule: true, default: () => <nav /> }));
@@ -47,9 +48,16 @@ describe("ArtistProfileContent", () => {
     });
     it("keeps the profile readable without asserting claim status after a failed lookup", () => {
         render(<ArtistProfileContent {...base} claimStatusKnown={false} isClaimed={false} isClaimedByUser={false} canEdit={false} />);
-        expect(screen.getByTestId("image-status")).toBeEmptyDOMElement();
+        // The slot holds only the story button: no claim badge either way.
+        expect(within(screen.getByTestId("image-status")).queryByRole("button")).not.toBeInTheDocument();
+        expect(screen.getByTestId("story-button")).toHaveAttribute("data-can", "false");
         expect(screen.queryByRole("button", { name: "claim" })).not.toBeInTheDocument();
         expect(screen.getByTestId("latest")).toBeInTheDocument();
+    });
+
+    it("lets the claimant or an admin regenerate stories", () => {
+        render(<ArtistProfileContent {...base} canEdit />);
+        expect(screen.getByTestId("story-button")).toHaveAttribute("data-can", "true");
     });
 
     it.each([true, false])("places approved status on the image regardless of ownership (%s)", isClaimedByUser => {

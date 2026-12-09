@@ -13,6 +13,7 @@ import ArtistLinksSection from "./ArtistLinksSection";
 import ClaimButton from "./ClaimButton";
 import ArtistClaimBadge from "./ArtistClaimBadge";
 import HeroSection from "./HeroSection";
+import StoryButton from "./stories/StoryButton";
 import KnowledgeSection from "./KnowledgeSection";
 import ProfileSectionNav from "./ProfileSectionNav";
 import ResearchEditBoundary from "./onboarding/ResearchEditBoundary";
@@ -63,7 +64,10 @@ export default function ArtistProfileContent({
                     hasPortrait={!!(customImageUrl(artist.customImage) || platformImage)}
                     artistName={artist.name ?? "Artist"} artistId={artist.id}
                     bio={heroBio} publicAbout={publicAbout} listenLinks={listenLinks}
-                    statusBadge={claimStatusKnown && <ArtistClaimBadge key={`${artist.id}:${isClaimed}`} isClaimed={isClaimed} />}>
+                    statusBadge={<div className="flex items-center gap-2">
+                        <StoryButton key={`stories:${artist.id}`} artistId={artist.id} artistName={artist.name ?? "Artist"} canRegenerate={canEdit} />
+                        {claimStatusKnown && <ArtistClaimBadge key={`${artist.id}:${isClaimed}`} isClaimed={isClaimed} />}
+                    </div>}>
                     <div role="group" aria-label="Manage artist profile" className="flex shrink-0 items-center gap-2">
                         {claimStatusKnown && <ClaimButton
                             artistId={artist.id}
