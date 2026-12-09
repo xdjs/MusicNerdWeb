@@ -23,8 +23,8 @@ export default function StoryViewer({ stories, artistName, onClose }: { stories:
                 <button type="button" aria-label="Previous story" disabled={index === 0} onClick={previous} className={arrow}><ChevronLeft /></button>
                 <div className="relative h-full w-full overflow-hidden sm:aspect-[9/16] sm:h-[min(90vh,760px)] sm:w-auto sm:rounded-2xl sm:ring-2 sm:ring-[#ff75d8]">
                     <StoryCard key={story.id} story={story} artistName={artistName} />
-                    <button type="button" aria-label="Previous story" onClick={previous} className="absolute inset-y-0 left-0 z-10 w-1/3" />
-                    <button type="button" aria-label="Next story" onClick={next} className="absolute inset-y-0 right-0 z-10 w-2/3" />
+                    <button type="button" tabIndex={-1} aria-label="Previous story" onClick={previous} className="absolute inset-y-0 left-0 z-10 w-1/3 outline-none" />
+                    <button type="button" tabIndex={-1} aria-label="Next story" onClick={next} className="absolute inset-y-0 right-0 z-10 w-2/3 outline-none" />
                     <div className="absolute inset-x-0 top-0 z-20 space-y-3 p-4">
                         <StoryProgress count={stories.length} index={index} />
                         <div className="flex items-center justify-between">
