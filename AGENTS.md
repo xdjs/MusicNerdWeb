@@ -59,6 +59,10 @@ Components render; they don't hold logic. Put a component's state and effects (`
 `useEffect`, `useRef`, `useCallback`, data fetching, timers, listeners) in a hook beside it
 (`useStoryButton` for `StoryButton`) and have the component call it, so each file has one job
 (Sweetman, 2026-12-08).
+Server data in a client component goes through TanStack Query (`@tanstack/react-query`, provider
+in `src/app/_components/Providers.tsx`): `useQuery` to read (polling with `refetchInterval`),
+`useMutation` to write and then invalidate the query. Don't hand-roll fetch, loading or polling
+state with `useState`/`useEffect` (example: `src/hooks/useArtistStories.ts`) (Sweetman, 2026-12-09).
 
 Run focused regression tests while editing. Before a code PR, run `npm run ci`
 (TypeScript, lint, Jest with coverage, production build). Setup and no-secret
