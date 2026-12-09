@@ -32,6 +32,18 @@ describe("StoryViewer", () => {
         expect(onClose).toHaveBeenCalled();
     });
 
+    it("moves on one story at a time, never skipping one", () => {
+        jest.useFakeTimers();
+        const three = [...stories, { ...stories[0], id: "s2", order: 2, headline: "Headline 2" }];
+        render(<StoryViewer stories={three} artistName="Bio Ritmo" onClose={jest.fn()} />);
+        act(() => { jest.advanceTimersByTime(STORY_MS + 200); });
+        expect(screen.getByText("Headline 1")).toBeInTheDocument();
+        act(() => { jest.advanceTimersByTime(STORY_MS - 400); });
+        expect(screen.getByText("Headline 1")).toBeInTheDocument();
+        act(() => { jest.advanceTimersByTime(400); });
+        expect(screen.getByText("Headline 2")).toBeInTheDocument();
+    });
+
     it("closes with the ✕", () => {
         const onClose = jest.fn();
         render(<StoryViewer stories={stories} artistName="Bio Ritmo" onClose={onClose} />);
