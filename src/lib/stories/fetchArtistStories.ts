@@ -1,13 +1,15 @@
 import { musicNerdApiUrl } from "@/lib/musicNerdApi/musicNerdApiUrl";
+import { pickShownStories } from "@/lib/stories/pickShownStories";
 import { artistStoriesSchema, storySchema } from "@/lib/stories/schemas";
 import type { ArtistStories, Story } from "@/lib/stories/types";
 
 /**
- * An artist's stories from MusicNerdAPI's public read. Each story is parsed on its own, so a bad
- * one drops only itself.
+ * An artist's newest stories from MusicNerdAPI's public read, which lists every story newest first,
+ * in display order; the page shows them through `pickShownStories` (one support story, last).
+ * Each story is parsed on its own, so a bad one drops only itself.
  *
  * @param artistId - The artist, in this environment's database.
- * @returns The stories in order, or null when the read failed.
+ * @returns The stories to show, or null when the read failed.
  */
 export async function fetchArtistStories(artistId: string): Promise<ArtistStories | null> {
     try {
@@ -22,7 +24,10 @@ export async function fetchArtistStories(artistId: string): Promise<ArtistStorie
             const story = storySchema.safeParse(raw);
             return story.success ? [story.data] : [];
         });
-        return { stories: stories.sort((a, b) => a.order - b.order), regenerating: body.data.regenerating };
+        return {
+            stories: pickShownStories(stories),
+            generating: body.data.generating,
+        };
     } catch {
         return null;
     }

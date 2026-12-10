@@ -65,7 +65,7 @@ export default function ArtistProfileContent({
                     artistName={artist.name ?? "Artist"} artistId={artist.id}
                     bio={heroBio} publicAbout={publicAbout} listenLinks={listenLinks}
                     statusBadge={<div className="flex items-center gap-2">
-                        <StoryButton key={`stories:${artist.id}`} artistId={artist.id} artistName={artist.name ?? "Artist"} canRegenerate={canEdit} />
+                        <StoryButton key={`stories:${artist.id}`} artistId={artist.id} artistName={artist.name ?? "Artist"} canGenerate={canEdit} />
                         {claimStatusKnown && <ArtistClaimBadge key={`${artist.id}:${isClaimed}`} isClaimed={isClaimed} />}
                     </div>}>
                     <div role="group" aria-label="Manage artist profile" className="flex shrink-0 items-center gap-2">

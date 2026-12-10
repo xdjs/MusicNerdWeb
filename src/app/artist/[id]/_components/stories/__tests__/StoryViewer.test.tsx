@@ -3,7 +3,7 @@ import StoryViewer from "../StoryViewer";
 import { STORY_MS } from "../useStoryTimer";
 
 const story = (i: number, extra: object = {}) => ({
-    id: `s${i}`, order: i, kind: "artist" as const, headline: `Headline ${i}`, text: "T",
+    id: `s${i}`, kind: "artist" as const, headline: `Headline ${i}`, text: "T",
     source: { url: "https://a.com/x", title: "A page" }, imageUrl: null, cta: null, ...extra,
 });
 const stories = [story(0), story(1, { kind: "support", source: null, cta: { label: "Buy on Bandcamp", url: "https://b.bandcamp.com" } })];
@@ -34,7 +34,7 @@ describe("StoryViewer", () => {
 
     it("moves on one story at a time, never skipping one", () => {
         jest.useFakeTimers();
-        const three = [...stories, { ...stories[0], id: "s2", order: 2, headline: "Headline 2" }];
+        const three = [...stories, { ...stories[0], id: "s2", headline: "Headline 2" }];
         render(<StoryViewer stories={three} artistName="Bio Ritmo" onClose={jest.fn()} />);
         act(() => { jest.advanceTimersByTime(STORY_MS + 200); });
         expect(screen.getByText("Headline 1")).toBeInTheDocument();

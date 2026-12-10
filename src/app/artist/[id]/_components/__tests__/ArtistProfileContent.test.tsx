@@ -6,7 +6,7 @@ import { render, screen, within } from "@testing-library/react";
 // test covers what it owns: the hero's bio, the link editors' mode, and that the
 // page runs hero through Ask sheet.
 jest.mock("../HeroSection", () => ({ __esModule: true, default: ({ bio, statusBadge, listenLinks, children }) => <section data-testid="hero" data-listen={listenLinks.map(link => link.href).join(",")} data-bio={bio ?? ""}><div data-testid="image-status">{statusBadge}</div>{children}</section> }));
-jest.mock("../stories/StoryButton", () => ({ __esModule: true, default: ({ canRegenerate }) => <span data-testid="story-button" data-can={String(canRegenerate)} /> }));
+jest.mock("../stories/StoryButton", () => ({ __esModule: true, default: ({ canGenerate }) => <span data-testid="story-button" data-can={String(canGenerate)} /> }));
 jest.mock("../ClaimButton", () => ({ __esModule: true, default: () => <button>claim</button> }));
 jest.mock("@/app/_components/EditModeToggle", () => ({ __esModule: true, default: function MockEditToggle() { const {canEdit} = React.useContext(require("@/app/_components/EditModeContext").EditModeContext); return canEdit ? <button>edit</button> : null; } }));
 jest.mock("../ProfileSectionNav", () => ({ __esModule: true, default: () => <nav /> }));
@@ -55,7 +55,7 @@ describe("ArtistProfileContent", () => {
         expect(screen.getByTestId("latest")).toBeInTheDocument();
     });
 
-    it("lets the claimant or an admin regenerate stories", () => {
+    it("lets the claimant or an admin generate stories", () => {
         render(<ArtistProfileContent {...base} canEdit />);
         expect(screen.getByTestId("story-button")).toHaveAttribute("data-can", "true");
     });

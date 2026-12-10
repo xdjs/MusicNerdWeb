@@ -17,7 +17,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 const mockViewer = { current: { user: null, claimStatus: null, addedByCaller: false } };
 const mockEditor = { current: null };
 const mockOnboarding = { current: null };
-jest.mock('@/hooks/useArtistStories', () => ({ useArtistStories: jest.fn(() => ({ stories: [], regenerating: false, error: null, regenerate: jest.fn() })) }));
+jest.mock('@/hooks/useArtistStories', () => ({ useArtistStories: jest.fn(() => ({ stories: [], generating: false, error: null, generate: jest.fn() })) }));
 jest.mock('@/hooks/useArtistViewer', () => ({ useArtistViewer: jest.fn(() => mockViewer.current) }));
 jest.mock('@/hooks/useArtistEditor', () => ({ useArtistEditor: jest.fn((_id, enabled) => enabled ? mockEditor.current : null) }));
 jest.mock('@/hooks/useClaimantOnboarding', () => ({ useClaimantOnboarding: jest.fn((_id, enabled) => enabled ? mockOnboarding.current : null) }));
