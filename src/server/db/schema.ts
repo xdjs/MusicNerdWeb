@@ -724,6 +724,25 @@ export const apiRequests = pgTable("api_requests", {
 	pgPolicy("mnweb_insert_api_requests", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
 ]);
 
+// Long-lived API keys for partner servers (xdjs/MusicNerdWeb#1724): a key acts as
+// the user who made it. Only the SHA-256 of the key is stored; the key itself is
+// shown once. Revoking sets revoked_at, and a revoked key stops working at once.
+// Written and read by MusicNerdAPI.
+export const apiKeys = pgTable("api_keys", {
+	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
+	userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+	name: text().notNull(),
+	keyHash: text("key_hash").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`now()`).notNull(),
+	revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	unique("api_keys_key_hash").on(table.keyHash),
+	index("api_keys_user_id").on(table.userId),
+	pgPolicy("mnweb_select_api_keys", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
+	pgPolicy("mnweb_insert_api_keys", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
+	pgPolicy("mnweb_update_api_keys", { as: "permissive", for: "update", to: ["mnweb"], using: sql`true`, withCheck: sql`true` }),
+]);
+
 // Public Ask About results are private to the server database role until the
 // API has revalidated the currently eligible originals on each replay.
 export const artistQuestionAnswers = pgTable("artist_question_answers", {
