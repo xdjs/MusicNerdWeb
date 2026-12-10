@@ -17,6 +17,11 @@ describe("fetchArtistStories", () => {
         expect((global.fetch as jest.Mock).mock.calls[0][0]).toMatch(/\/api\/artist\/a%201\/stories$/);
     });
 
+    it("keeps only the newest 5 stories, since regenerating adds to the list", async () => {
+        respond({ status: "ok", regenerating: false, stories: [0, 1, 2, 3, 4, 5, 6].map(o => story(o)) });
+        expect((await fetchArtistStories("a1"))?.stories.map(s => s.id)).toEqual(["s0", "s1", "s2", "s3", "s4"]);
+    });
+
     it("is null when the read fails or the body isn't a stories response", async () => {
         respond({}, false);
         expect(await fetchArtistStories("a1")).toBeNull();
