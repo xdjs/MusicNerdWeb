@@ -2,6 +2,7 @@
 
 December 7, 2026 — accepted by Sweetman for [#1724](https://github.com/xdjs/MusicNerdWeb/issues/1724).
 December 8, 2026 — opening and regenerating revised at the stand-up and accepted by Pete.
+December 10, 2026 — stories are only ever generated and added, never replaced; "regenerate" is renamed "generate"; there are no sets, just one list per artist that grows with every generation (Sweetman, from Pete's feedback on the 2026-12-10 call).
 The canvas is the Claude design "Music Nerd Stories", page "Pete's carousel".
 
 ## Direction
@@ -23,21 +24,22 @@ C.Y.'s 2018 Crush.fm mockups were studied first and set aside for this look.
 - Buttons are the app's own: the pink action button with black text and the secondary button.
 - Dark and light: the photo fades into `#160f15` in dark mode, white in light mode.
 
-## Opening and regenerating
+## Opening and generating
 
 - The artist page keeps its live header: the full-width photo with the name and About over
   it. No ring, and no header redesign for stories (Pete and Sweetman, 2026-12-08).
 - One story button, beside the claimed badge at the end of the Listen row, does everything:
   - ⚡ (Lucide `Zap`): tap opens the first story. Not a play button; the profile already has Listen.
-  - Right-click, or press and hold on mobile: a menu with **Regenerate stories**, for the
+  - Right-click, or press and hold on mobile: a menu with **Generate stories**, for the
     artist's claimant and admins only.
-  - While a set is being made, a pink arc spins around the button; tapping still opens the
-    current set until the new one replaces it.
-  - `+` when there are no stories, shown only to the claimant and admins; tap makes the first set.
+  - While stories are being generated, a pink arc spins around the button; tapping still opens the
+    current stories until the new ones are added.
+  - `+` when there are no stories, shown only to the claimant and admins; tap makes the first stories.
   - No stories and not the claimant or an admin: no button.
 - Desktop: the story is a phone-shaped card centred over the dimmed, blurred artist page,
   with previous/next arrows and ✕. TV's pink outline is on the card.
-- Up to five stories per artist. A prototype: not on every profile, no backfill.
+- Each generation adds up to five stories; earlier ones are kept. The artist page shows the
+  newest five. A prototype: not on every profile, no backfill.
 
 ## Data
 
