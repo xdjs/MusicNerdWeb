@@ -10,6 +10,14 @@ engineering state and working rules live in [MEMORY.md](../../MEMORY.md) and
 
 ---
 
+## 2026-12-10 · [R&D transcript](transcripts/2026-12-10-rnd-0bd8c7c0e0e2.md)
+
+- Regenerating stories adds to an artist's stories instead of replacing them. Every story is kept, the API returns newest first, and the client decides how many to show. Deleting a story waits for its own endpoint with stricter access. — Sweetman agreed to Pete's request.
+- Stories get one table per entity level: artist, album and track. — Sweetman.
+- `source_url` and `cta_url` stay separate fields: the source is where the information came from, the CTA is the action to take. — Pete.
+- The stories endpoints stay open for now. Caps go where we pay, and API keys (free to get) will be required on every endpoint so callers can be identified. — Pete agreed to Sweetman's proposal.
+- Music Nerd TV is not talked about publicly until Spotify works through the app remote route. — Pete, with Sweetman's support.
+
 ## 2026-12-01 · [CY and Sweetman 1:1 transcript](transcripts/2026-12-01-1on1-6599a782bd1f.md)
 
 - Money paid to artists by fans becomes a metric the team tracks, with a financial impact dashboard going into 2027. What it measures is still open. — CY.
