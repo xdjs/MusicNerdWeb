@@ -707,6 +707,23 @@ export const artistStories = pgTable("artist_stories", {
 	pgPolicy("mnweb_delete_artist_stories", { as: "permissive", for: "delete", to: ["mnweb"], using: sql`true` }),
 ]);
 
+// One row per MusicNerdAPI request (xdjs/MusicNerdWeb#1724): which endpoint was
+// called and by whom, so we can see what is used and by which users. user_id is
+// null for anonymous calls. Written by MusicNerdAPI's proxy; nothing reads it in
+// the app.
+export const apiRequests = pgTable("api_requests", {
+	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
+	method: text().notNull(),
+	path: text().notNull(),
+	userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`now()`).notNull(),
+}, (table) => [
+	index("api_requests_created_at").on(table.createdAt),
+	index("api_requests_user_id").on(table.userId),
+	pgPolicy("mnweb_select_api_requests", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
+	pgPolicy("mnweb_insert_api_requests", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
+]);
+
 // Public Ask About results are private to the server database role until the
 // API has revalidated the currently eligible originals on each replay.
 export const artistQuestionAnswers = pgTable("artist_question_answers", {
