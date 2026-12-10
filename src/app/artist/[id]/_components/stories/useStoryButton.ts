@@ -10,22 +10,22 @@ import { useLongPress } from "./useLongPress";
  * what a tap, right-click or press-and-hold does.
  *
  * @param artistId - The artist.
- * @param canRegenerate - The claimant or an admin.
+ * @param canGenerate - The claimant or an admin.
  * @returns The state and handlers `StoryButton` renders.
  */
-export function useStoryButton(artistId: string, canRegenerate: boolean) {
-    const { stories, regenerating, error, regenerate } = useArtistStories(artistId);
+export function useStoryButton(artistId: string, canGenerate: boolean) {
+    const { stories, generating, error, generate } = useArtistStories(artistId);
     const [viewing, setViewing] = useState(false);
     const [menu, setMenu] = useState(false);
     const { toast } = useToast();
-    const press = useLongPress(canRegenerate ? () => setMenu(true) : null);
-    useEffect(() => { if (error) toast({ title: "Couldn't regenerate stories", description: error }); }, [error, toast]);
+    const press = useLongPress(canGenerate ? () => setMenu(true) : null);
+    useEffect(() => { if (error) toast({ title: "Couldn't generate stories", description: error }); }, [error, toast]);
     const hasStories = !!stories?.length;
     return {
         stories,
         hasStories,
-        regenerating,
-        regenerate,
+        generating,
+        generate,
         viewing,
         closeViewer: () => setViewing(false),
         menu,
@@ -34,10 +34,10 @@ export function useStoryButton(artistId: string, canRegenerate: boolean) {
         onClick: () => {
             if (press.consumed()) return;
             if (hasStories) setViewing(true);
-            else if (!regenerating) void regenerate();
+            else if (!generating) void generate();
         },
         onContextMenu: (e: React.MouseEvent) => {
-            if (!canRegenerate || !hasStories) return;
+            if (!canGenerate || !hasStories) return;
             e.preventDefault();
             setMenu(true);
         },

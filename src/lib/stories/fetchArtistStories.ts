@@ -4,7 +4,8 @@ import { artistStoriesSchema, storySchema } from "@/lib/stories/schemas";
 import type { ArtistStories, Story } from "@/lib/stories/types";
 
 /**
- * An artist's newest stories from MusicNerdAPI's public read, which lists every story newest first.
+ * An artist's newest stories from MusicNerdAPI's public read, which lists every story newest first,
+ * in display order; that order is kept.
  * Each story is parsed on its own, so a bad one drops only itself.
  *
  * @param artistId - The artist, in this environment's database.
@@ -24,8 +25,8 @@ export async function fetchArtistStories(artistId: string): Promise<ArtistStorie
             return story.success ? [story.data] : [];
         });
         return {
-            stories: stories.sort((a, b) => a.order - b.order).slice(0, MAX_SHOWN_STORIES),
-            regenerating: body.data.regenerating,
+            stories: stories.slice(0, MAX_SHOWN_STORIES),
+            generating: body.data.generating,
         };
     } catch {
         return null;

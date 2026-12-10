@@ -1,13 +1,13 @@
 import { requestMusicNerdApi } from "@/lib/musicNerdApi/requestMusicNerdApi";
 
 /**
- * Asks MusicNerdAPI for a new set of the artist's stories. Only the claimant or an admin may;
- * a second call while a set is being made returns the same job.
+ * Asks MusicNerdAPI to generate new stories for the artist; earlier ones are kept. A second
+ * call while a set is being made returns the same job.
  *
  * @param artistId - The artist.
  * @returns The API's answer, or an error to show.
  */
-export function regenerateArtistStories(artistId: string) {
+export function generateArtistStories(artistId: string) {
     return requestMusicNerdApi<{ jobId: string; alreadyRunning: boolean }>(
         `/api/artist/${encodeURIComponent(artistId)}/stories`,
         { method: "POST" },

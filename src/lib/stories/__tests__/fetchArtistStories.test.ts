@@ -1,7 +1,7 @@
 import { fetchArtistStories } from "@/lib/stories/fetchArtistStories";
 
-const story = (order: number, extra: object = {}) => ({
-    id: `s${order}`, order, kind: "artist", headline: "H", text: "T",
+const story = (n: number, extra: object = {}) => ({
+    id: `s${n}`, kind: "artist", headline: "H", text: "T",
     source: { url: "https://a.com", title: "A" }, imageUrl: null, cta: null, ...extra,
 });
 const respond = (body: unknown, ok = true) => {
@@ -9,16 +9,17 @@ const respond = (body: unknown, ok = true) => {
 };
 
 describe("fetchArtistStories", () => {
-    it("returns the stories in order and drops a malformed one", async () => {
-        respond({ status: "ok", regenerating: true, stories: [story(1), { id: "bad" }, story(0)] });
+    it("keeps the API's order (newest first, display order) and drops a malformed one", async () => {
+        respond({ status: "ok", generating: true, stories: [story(1), { id: "bad" }, story(0)] });
         const result = await fetchArtistStories("a 1");
-        expect(result?.regenerating).toBe(true);
-        expect(result?.stories.map(s => s.id)).toEqual(["s0", "s1"]);
+        expect(result?.generating).toBe(true);
+        expect(result?.stories.map(s => s.id)).toEqual(["s1", "s0"]);
+        expect(result?.stories[0]).not.toHaveProperty("order");
         expect((global.fetch as jest.Mock).mock.calls[0][0]).toMatch(/\/api\/artist\/a%201\/stories$/);
     });
 
-    it("keeps only the newest 5 stories, since regenerating adds to the list", async () => {
-        respond({ status: "ok", regenerating: false, stories: [0, 1, 2, 3, 4, 5, 6].map(o => story(o)) });
+    it("keeps only the newest 5 stories, since generating adds to the list", async () => {
+        respond({ status: "ok", generating: false, stories: [0, 1, 2, 3, 4, 5, 6].map(n => story(n)) });
         expect((await fetchArtistStories("a1"))?.stories.map(s => s.id)).toEqual(["s0", "s1", "s2", "s3", "s4"]);
     });
 
