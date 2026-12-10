@@ -20,14 +20,14 @@ describe("StoryButton", () => {
         expect(container).toBeEmptyDOMElement();
     });
 
-    it("lets the claimant make the first set with +", () => {
+    it("lets the claimant make the first stories with +", () => {
         state([]);
         render(<StoryButton artistId="a1" artistName="Bio Ritmo" canGenerate />);
         fireEvent.click(screen.getByRole("button", { name: "Make stories" }));
         expect(generate).toHaveBeenCalled();
     });
 
-    it("opens the stories, and spins the arc while a new set is made", () => {
+    it("opens the stories, and spins the arc while more are generated", () => {
         state([story], true);
         render(<StoryButton artistId="a1" artistName="Bio Ritmo" canGenerate={false} />);
         expect(screen.getByTestId("story-arc")).toBeInTheDocument();

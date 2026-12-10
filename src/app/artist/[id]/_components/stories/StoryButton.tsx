@@ -7,8 +7,8 @@ import { useStoryButton } from "./useStoryButton";
 
 /**
  * The artist's one story button. ⚡ opens the stories; right-click, or press and hold, offers
- * Generate to the claimant and admins; + makes the first set (claimant and admins only); a pink
- * arc spins while a set is being made. Nothing shows for anyone else when there are no stories.
+ * Generate to the claimant and admins; + makes the first stories (claimant and admins only); a pink
+ * arc spins while more are being generated. Nothing shows for anyone else when there are no stories.
  */
 export default function StoryButton({ artistId, artistName, canGenerate }: { artistId: string; artistName: string; canGenerate: boolean }) {
     const s = useStoryButton(artistId, canGenerate);

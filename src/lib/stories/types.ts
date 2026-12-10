@@ -3,7 +3,7 @@ import type { storySchema } from "@/lib/stories/schemas";
 
 export type Story = z.infer<typeof storySchema>;
 
-/** An artist's current set, and whether a new one is being made. */
+/** An artist's stories, newest first, and whether more are being generated. */
 export interface ArtistStories {
     stories: Story[];
     generating: boolean;
