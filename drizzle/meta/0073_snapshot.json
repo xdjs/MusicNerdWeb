@@ -169,12 +169,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -231,7 +225,31 @@
           "default": "(now() AT TIME ZONE 'utc'::text)"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "album_stories_artist_album": {
+          "name": "album_stories_artist_album",
+          "columns": [
+            {
+              "expression": "artist_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "uuid_ops"
+            },
+            {
+              "expression": "album_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "album_stories_artist_id_artists_id_fk": {
           "name": "album_stories_artist_id_artists_id_fk",
@@ -248,17 +266,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "album_stories_album_position": {
-          "name": "album_stories_album_position",
-          "nullsNotDistinct": false,
-          "columns": [
-            "artist_id",
-            "album_key",
-            "position"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {
         "mnweb_select_album_stories": {
           "name": "mnweb_select_album_stories",
@@ -5409,12 +5417,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -5471,7 +5473,24 @@
           "default": "(now() AT TIME ZONE 'utc'::text)"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "artist_stories_artist_id": {
+          "name": "artist_stories_artist_id",
+          "columns": [
+            {
+              "expression": "artist_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "uuid_ops"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "artist_stories_artist_id_artists_id_fk": {
           "name": "artist_stories_artist_id_artists_id_fk",
@@ -5488,16 +5507,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "artist_stories_artist_position": {
-          "name": "artist_stories_artist_position",
-          "nullsNotDistinct": false,
-          "columns": [
-            "artist_id",
-            "position"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {
         "mnweb_select_artist_stories": {
           "name": "mnweb_select_artist_stories",
@@ -7936,12 +7946,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -7998,7 +8002,31 @@
           "default": "(now() AT TIME ZONE 'utc'::text)"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "track_stories_artist_track": {
+          "name": "track_stories_artist_track",
+          "columns": [
+            {
+              "expression": "artist_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "uuid_ops"
+            },
+            {
+              "expression": "track_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "track_stories_artist_id_artists_id_fk": {
           "name": "track_stories_artist_id_artists_id_fk",
@@ -8015,17 +8043,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "track_stories_track_position": {
-          "name": "track_stories_track_position",
-          "nullsNotDistinct": false,
-          "columns": [
-            "artist_id",
-            "track_key",
-            "position"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {
         "mnweb_select_track_stories": {
           "name": "mnweb_select_track_stories",

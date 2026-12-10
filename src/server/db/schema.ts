@@ -679,12 +679,11 @@ export const artistResearchJobs = pgTable("artist_research_jobs", {
 	pgPolicy("mnweb_delete_artist_research_jobs", { as: "permissive", for: "delete", to: ["mnweb"], using: sql`true` }),
 ]);
 
-// An artist's stories (#1724), ported from Music Nerd TV's nuggets. One set per
-// artist; a stories_generate job replaces the whole set in one transaction.
+// An artist's stories (#1724), ported from Music Nerd TV's nuggets. Stories are only
+// ever added; reads order them newest first by created_at, then by kind.
 export const artistStories = pgTable("artist_stories", {
 	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
 	artistId: uuid("artist_id").notNull().references(() => artists.id, { onDelete: "cascade" }),
-	position: integer().notNull(),
 	/** 'artist' | 'discovery' | 'support' (support is always last). The cta is
 	 *  "Play" on a discovery story and the support link on a support story. */
 	kind: text().notNull(),
@@ -697,7 +696,7 @@ export const artistStories = pgTable("artist_stories", {
 	ctaUrl: text("cta_url"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
 }, (table) => [
-	unique("artist_stories_artist_position").on(table.artistId, table.position),
+	index("artist_stories_artist_id").using("btree", table.artistId.asc().nullsLast().op("uuid_ops")),
 	check("artist_stories_kind_check", sql`${table.kind} in ('artist', 'discovery', 'support')`),
 	check("artist_stories_source_check", sql`${table.kind} = 'support' or (${table.sourceUrl} is not null and ${table.sourceTitle} is not null)`),
 	check("artist_stories_cta_check", sql`${table.kind} <> 'support' or (${table.ctaLabel} is not null and ${table.ctaUrl} is not null)`),
@@ -717,7 +716,6 @@ export const albumStories = pgTable("album_stories", {
 	albumTitle: text("album_title").notNull(),
 	/** The title, trimmed and lowercased: what reads look up. */
 	albumKey: text("album_key").notNull(),
-	position: integer().notNull(),
 	/** 'album' | 'discovery' | 'support'. */
 	kind: text().notNull(),
 	headline: text().notNull(),
@@ -729,7 +727,7 @@ export const albumStories = pgTable("album_stories", {
 	ctaUrl: text("cta_url"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
 }, (table) => [
-	unique("album_stories_album_position").on(table.artistId, table.albumKey, table.position),
+	index("album_stories_artist_album").using("btree", table.artistId.asc().nullsLast().op("uuid_ops"), table.albumKey.asc().nullsLast().op("text_ops")),
 	check("album_stories_kind_check", sql`${table.kind} in ('album', 'discovery', 'support')`),
 	check("album_stories_source_check", sql`${table.kind} = 'support' or (${table.sourceUrl} is not null and ${table.sourceTitle} is not null)`),
 	check("album_stories_cta_check", sql`${table.kind} <> 'support' or (${table.ctaLabel} is not null and ${table.ctaUrl} is not null)`),
@@ -746,7 +744,6 @@ export const trackStories = pgTable("track_stories", {
 	trackKey: text("track_key").notNull(),
 	/** The album the client said the track is on, if it said. */
 	albumTitle: text("album_title"),
-	position: integer().notNull(),
 	/** 'track' | 'discovery' | 'support'. */
 	kind: text().notNull(),
 	headline: text().notNull(),
@@ -758,7 +755,7 @@ export const trackStories = pgTable("track_stories", {
 	ctaUrl: text("cta_url"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
 }, (table) => [
-	unique("track_stories_track_position").on(table.artistId, table.trackKey, table.position),
+	index("track_stories_artist_track").using("btree", table.artistId.asc().nullsLast().op("uuid_ops"), table.trackKey.asc().nullsLast().op("text_ops")),
 	check("track_stories_kind_check", sql`${table.kind} in ('track', 'discovery', 'support')`),
 	check("track_stories_source_check", sql`${table.kind} = 'support' or (${table.sourceUrl} is not null and ${table.sourceTitle} is not null)`),
 	check("track_stories_cta_check", sql`${table.kind} <> 'support' or (${table.ctaLabel} is not null and ${table.ctaUrl} is not null)`),
