@@ -2,7 +2,7 @@
 
 December 7, 2026 — accepted by Sweetman for [#1724](https://github.com/xdjs/MusicNerdWeb/issues/1724).
 December 8, 2026 — opening and regenerating revised at the stand-up and accepted by Pete.
-December 10, 2026 — stories are only ever generated and added, never replaced; "regenerate" is renamed "generate" (Sweetman, from Pete's feedback on the 2026-12-10 call).
+December 10, 2026 — stories are only ever generated and added, never replaced; "regenerate" is renamed "generate"; there are no sets, just one list per artist that grows with every generation (Sweetman, from Pete's feedback on the 2026-12-10 call).
 The canvas is the Claude design "Music Nerd Stories", page "Pete's carousel".
 
 ## Direction
@@ -32,9 +32,9 @@ C.Y.'s 2018 Crush.fm mockups were studied first and set aside for this look.
   - ⚡ (Lucide `Zap`): tap opens the first story. Not a play button; the profile already has Listen.
   - Right-click, or press and hold on mobile: a menu with **Generate stories**, for the
     artist's claimant and admins only.
-  - While a set is being made, a pink arc spins around the button; tapping still opens the
+  - While stories are being generated, a pink arc spins around the button; tapping still opens the
     current stories until the new ones are added.
-  - `+` when there are no stories, shown only to the claimant and admins; tap makes the first set.
+  - `+` when there are no stories, shown only to the claimant and admins; tap makes the first stories.
   - No stories and not the claimant or an admin: no button.
 - Desktop: the story is a phone-shaped card centred over the dimmed, blurred artist page,
   with previous/next arrows and ✕. TV's pink outline is on the card.
