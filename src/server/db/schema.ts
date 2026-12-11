@@ -679,72 +679,24 @@ export const artistResearchJobs = pgTable("artist_research_jobs", {
 	pgPolicy("mnweb_delete_artist_research_jobs", { as: "permissive", for: "delete", to: ["mnweb"], using: sql`true` }),
 ]);
 
-// An artist's stories (#1724), ported from Music Nerd TV's nuggets. Stories are only
-// ever added; reads order them newest first by created_at, then by kind.
-export const artistStories = pgTable("artist_stories", {
+// Stories (#1724), ported from Music Nerd TV's nuggets: an artist's, or one of their
+// albums' or tracks'. One table, named stories (Sweetman, 2026-12-10; was artist_stories): an album or track story carries
+// its title and key (the title trimmed and lowercased); Music Nerd has no album or track
+// catalog. Stories are only ever added; reads order them newest first by created_at,
+// then by kind.
+export const stories = pgTable("stories", {
 	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
 	artistId: uuid("artist_id").notNull().references(() => artists.id, { onDelete: "cascade" }),
-	/** 'artist' | 'discovery' | 'support' (support is always last). The cta is
-	 *  "Play" on a discovery story and the support link on a support story. */
-	kind: text().notNull(),
-	headline: text().notNull(),
-	text: text().notNull(),
-	sourceUrl: text("source_url"),
-	sourceTitle: text("source_title"),
-	imageUrl: text("image_url"),
-	ctaLabel: text("cta_label"),
-	ctaUrl: text("cta_url"),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
-}, (table) => [
-	index("artist_stories_artist_id").using("btree", table.artistId.asc().nullsLast().op("uuid_ops")),
-	check("artist_stories_kind_check", sql`${table.kind} in ('artist', 'discovery', 'support')`),
-	check("artist_stories_source_check", sql`${table.kind} = 'support' or (${table.sourceUrl} is not null and ${table.sourceTitle} is not null)`),
-	check("artist_stories_cta_check", sql`${table.kind} <> 'support' or (${table.ctaLabel} is not null and ${table.ctaUrl} is not null)`),
-	pgPolicy("mnweb_select_artist_stories", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
-	pgPolicy("mnweb_insert_artist_stories", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
-	pgPolicy("mnweb_update_artist_stories", { as: "permissive", for: "update", to: ["mnweb"], using: sql`true`, withCheck: sql`true` }),
-	pgPolicy("mnweb_delete_artist_stories", { as: "permissive", for: "delete", to: ["mnweb"], using: sql`true` }),
-]);
-
-// Album and track stories (#1724, 2026-12-10 R&D): one table per level, next to
-// artist_stories. Music Nerd has no album or track catalog, so a story is keyed by
-// its artist and the title the client sent. Stories are only ever added.
-export const albumStories = pgTable("album_stories", {
-	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
-	artistId: uuid("artist_id").notNull().references(() => artists.id, { onDelete: "cascade" }),
-	/** The album's title as the client sent it. */
-	albumTitle: text("album_title").notNull(),
-	/** The title, trimmed and lowercased: what reads look up. */
-	albumKey: text("album_key").notNull(),
-	/** 'album' | 'discovery' | 'support'. */
-	kind: text().notNull(),
-	headline: text().notNull(),
-	text: text().notNull(),
-	sourceUrl: text("source_url"),
-	sourceTitle: text("source_title"),
-	imageUrl: text("image_url"),
-	ctaLabel: text("cta_label"),
-	ctaUrl: text("cta_url"),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
-}, (table) => [
-	index("album_stories_artist_album").using("btree", table.artistId.asc().nullsLast().op("uuid_ops"), table.albumKey.asc().nullsLast().op("text_ops")),
-	check("album_stories_kind_check", sql`${table.kind} in ('album', 'discovery', 'support')`),
-	check("album_stories_source_check", sql`${table.kind} = 'support' or (${table.sourceUrl} is not null and ${table.sourceTitle} is not null)`),
-	check("album_stories_cta_check", sql`${table.kind} <> 'support' or (${table.ctaLabel} is not null and ${table.ctaUrl} is not null)`),
-	pgPolicy("mnweb_select_album_stories", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
-	pgPolicy("mnweb_insert_album_stories", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
-]);
-
-export const trackStories = pgTable("track_stories", {
-	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
-	artistId: uuid("artist_id").notNull().references(() => artists.id, { onDelete: "cascade" }),
-	/** The track's title as the client sent it. */
-	trackTitle: text("track_title").notNull(),
-	/** The title, trimmed and lowercased: what reads look up. */
-	trackKey: text("track_key").notNull(),
-	/** The album the client said the track is on, if it said. */
+	/** The album's title as the client sent it: on an album story, and on a track story when the client said. */
 	albumTitle: text("album_title"),
-	/** 'track' | 'discovery' | 'support'. */
+	/** The album title, trimmed and lowercased: what album reads look up. */
+	albumKey: text("album_key"),
+	/** The track's title as the client sent it: on a track story. */
+	trackTitle: text("track_title"),
+	/** The track title, trimmed and lowercased: what track reads look up. */
+	trackKey: text("track_key"),
+	/** 'artist' | 'album' | 'track' (about the subject), 'discovery' or 'support' (support is
+	 *  always last). The cta is "Play" on a discovery story and the support link on a support story. */
 	kind: text().notNull(),
 	headline: text().notNull(),
 	text: text().notNull(),
@@ -755,12 +707,15 @@ export const trackStories = pgTable("track_stories", {
 	ctaUrl: text("cta_url"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
 }, (table) => [
-	index("track_stories_artist_track").using("btree", table.artistId.asc().nullsLast().op("uuid_ops"), table.trackKey.asc().nullsLast().op("text_ops")),
-	check("track_stories_kind_check", sql`${table.kind} in ('track', 'discovery', 'support')`),
-	check("track_stories_source_check", sql`${table.kind} = 'support' or (${table.sourceUrl} is not null and ${table.sourceTitle} is not null)`),
-	check("track_stories_cta_check", sql`${table.kind} <> 'support' or (${table.ctaLabel} is not null and ${table.ctaUrl} is not null)`),
-	pgPolicy("mnweb_select_track_stories", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
-	pgPolicy("mnweb_insert_track_stories", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
+	index("stories_artist_track_album").using("btree", table.artistId.asc().nullsLast().op("uuid_ops"), table.trackKey.asc().nullsLast().op("text_ops"), table.albumKey.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
+	check("stories_kind_check", sql`${table.kind} in ('artist', 'album', 'track', 'discovery', 'support')`),
+	check("stories_level_check", sql`${table.kind} not in ('artist', 'album', 'track') or ${table.kind} = case when ${table.trackKey} is not null then 'track' when ${table.albumKey} is not null then 'album' else 'artist' end`),
+	check("stories_source_check", sql`${table.kind} = 'support' or (${table.sourceUrl} is not null and ${table.sourceTitle} is not null)`),
+	check("stories_cta_check", sql`${table.kind} <> 'support' or (${table.ctaLabel} is not null and ${table.ctaUrl} is not null)`),
+	pgPolicy("mnweb_select_stories", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
+	pgPolicy("mnweb_insert_stories", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
+	pgPolicy("mnweb_update_stories", { as: "permissive", for: "update", to: ["mnweb"], using: sql`true`, withCheck: sql`true` }),
+	pgPolicy("mnweb_delete_stories", { as: "permissive", for: "delete", to: ["mnweb"], using: sql`true` }),
 ]);
 
 // One row per MusicNerdAPI request (xdjs/MusicNerdWeb#1724): which endpoint was

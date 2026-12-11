@@ -140,169 +140,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.album_stories": {
-      "name": "album_stories",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuid_generate_v4()"
-        },
-        "artist_id": {
-          "name": "artist_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "album_title": {
-          "name": "album_title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "album_key": {
-          "name": "album_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "headline": {
-          "name": "headline",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_url": {
-          "name": "source_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_title": {
-          "name": "source_title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "image_url": {
-          "name": "image_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cta_label": {
-          "name": "cta_label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cta_url": {
-          "name": "cta_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "(now() AT TIME ZONE 'utc'::text)"
-        }
-      },
-      "indexes": {
-        "album_stories_artist_album": {
-          "name": "album_stories_artist_album",
-          "columns": [
-            {
-              "expression": "artist_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops"
-            },
-            {
-              "expression": "album_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "album_stories_artist_id_artists_id_fk": {
-          "name": "album_stories_artist_id_artists_id_fk",
-          "tableFrom": "album_stories",
-          "tableTo": "artists",
-          "columnsFrom": [
-            "artist_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "mnweb_select_album_stories": {
-          "name": "mnweb_select_album_stories",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "mnweb"
-          ],
-          "using": "true"
-        },
-        "mnweb_insert_album_stories": {
-          "name": "mnweb_insert_album_stories",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": [
-            "mnweb"
-          ],
-          "withCheck": "true"
-        }
-      },
-      "checkConstraints": {
-        "album_stories_kind_check": {
-          "name": "album_stories_kind_check",
-          "value": "\"album_stories\".\"kind\" in ('album', 'discovery', 'support')"
-        },
-        "album_stories_source_check": {
-          "name": "album_stories_source_check",
-          "value": "\"album_stories\".\"kind\" = 'support' or (\"album_stories\".\"source_url\" is not null and \"album_stories\".\"source_title\" is not null)"
-        },
-        "album_stories_cta_check": {
-          "name": "album_stories_cta_check",
-          "value": "\"album_stories\".\"kind\" <> 'support' or (\"album_stories\".\"cta_label\" is not null and \"album_stories\".\"cta_url\" is not null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.api_requests": {
       "name": "api_requests",
       "schema": "",
@@ -5400,169 +5237,6 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.artist_stories": {
-      "name": "artist_stories",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuid_generate_v4()"
-        },
-        "artist_id": {
-          "name": "artist_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "headline": {
-          "name": "headline",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_url": {
-          "name": "source_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_title": {
-          "name": "source_title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "image_url": {
-          "name": "image_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cta_label": {
-          "name": "cta_label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cta_url": {
-          "name": "cta_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "(now() AT TIME ZONE 'utc'::text)"
-        }
-      },
-      "indexes": {
-        "artist_stories_artist_id": {
-          "name": "artist_stories_artist_id",
-          "columns": [
-            {
-              "expression": "artist_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "artist_stories_artist_id_artists_id_fk": {
-          "name": "artist_stories_artist_id_artists_id_fk",
-          "tableFrom": "artist_stories",
-          "tableTo": "artists",
-          "columnsFrom": [
-            "artist_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "mnweb_select_artist_stories": {
-          "name": "mnweb_select_artist_stories",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "mnweb"
-          ],
-          "using": "true"
-        },
-        "mnweb_insert_artist_stories": {
-          "name": "mnweb_insert_artist_stories",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": [
-            "mnweb"
-          ],
-          "withCheck": "true"
-        },
-        "mnweb_update_artist_stories": {
-          "name": "mnweb_update_artist_stories",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "mnweb"
-          ],
-          "using": "true",
-          "withCheck": "true"
-        },
-        "mnweb_delete_artist_stories": {
-          "name": "mnweb_delete_artist_stories",
-          "as": "PERMISSIVE",
-          "for": "DELETE",
-          "to": [
-            "mnweb"
-          ],
-          "using": "true"
-        }
-      },
-      "checkConstraints": {
-        "artist_stories_kind_check": {
-          "name": "artist_stories_kind_check",
-          "value": "\"artist_stories\".\"kind\" in ('artist', 'discovery', 'support')"
-        },
-        "artist_stories_source_check": {
-          "name": "artist_stories_source_check",
-          "value": "\"artist_stories\".\"kind\" = 'support' or (\"artist_stories\".\"source_url\" is not null and \"artist_stories\".\"source_title\" is not null)"
-        },
-        "artist_stories_cta_check": {
-          "name": "artist_stories_cta_check",
-          "value": "\"artist_stories\".\"kind\" <> 'support' or (\"artist_stories\".\"cta_label\" is not null and \"artist_stories\".\"cta_url\" is not null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.artist_vault_source_versions": {
       "name": "artist_vault_source_versions",
       "schema": "",
@@ -7911,8 +7585,8 @@
       },
       "isRLSEnabled": true
     },
-    "public.track_stories": {
-      "name": "track_stories",
+    "public.stories": {
+      "name": "stories",
       "schema": "",
       "columns": {
         "id": {
@@ -7928,20 +7602,26 @@
           "primaryKey": false,
           "notNull": true
         },
+        "album_title": {
+          "name": "album_title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "album_key": {
+          "name": "album_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "track_title": {
           "name": "track_title",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "track_key": {
           "name": "track_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "album_title": {
-          "name": "album_title",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -8003,8 +7683,8 @@
         }
       },
       "indexes": {
-        "track_stories_artist_track": {
-          "name": "track_stories_artist_track",
+        "stories_artist_track_album": {
+          "name": "stories_artist_track_album",
           "columns": [
             {
               "expression": "artist_id",
@@ -8019,6 +7699,20 @@
               "asc": true,
               "nulls": "last",
               "opclass": "text_ops"
+            },
+            {
+              "expression": "album_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "timestamptz_ops"
             }
           ],
           "isUnique": false,
@@ -8028,9 +7722,9 @@
         }
       },
       "foreignKeys": {
-        "track_stories_artist_id_artists_id_fk": {
-          "name": "track_stories_artist_id_artists_id_fk",
-          "tableFrom": "track_stories",
+        "stories_artist_id_artists_id_fk": {
+          "name": "stories_artist_id_artists_id_fk",
+          "tableFrom": "stories",
           "tableTo": "artists",
           "columnsFrom": [
             "artist_id"
@@ -8045,8 +7739,8 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {
-        "mnweb_select_track_stories": {
-          "name": "mnweb_select_track_stories",
+        "mnweb_select_stories": {
+          "name": "mnweb_select_stories",
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": [
@@ -8054,28 +7748,51 @@
           ],
           "using": "true"
         },
-        "mnweb_insert_track_stories": {
-          "name": "mnweb_insert_track_stories",
+        "mnweb_insert_stories": {
+          "name": "mnweb_insert_stories",
           "as": "PERMISSIVE",
           "for": "INSERT",
           "to": [
             "mnweb"
           ],
           "withCheck": "true"
+        },
+        "mnweb_update_stories": {
+          "name": "mnweb_update_stories",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "mnweb"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        },
+        "mnweb_delete_stories": {
+          "name": "mnweb_delete_stories",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "mnweb"
+          ],
+          "using": "true"
         }
       },
       "checkConstraints": {
-        "track_stories_kind_check": {
-          "name": "track_stories_kind_check",
-          "value": "\"track_stories\".\"kind\" in ('track', 'discovery', 'support')"
+        "stories_kind_check": {
+          "name": "stories_kind_check",
+          "value": "\"stories\".\"kind\" in ('artist', 'album', 'track', 'discovery', 'support')"
         },
-        "track_stories_source_check": {
-          "name": "track_stories_source_check",
-          "value": "\"track_stories\".\"kind\" = 'support' or (\"track_stories\".\"source_url\" is not null and \"track_stories\".\"source_title\" is not null)"
+        "stories_level_check": {
+          "name": "stories_level_check",
+          "value": "\"stories\".\"kind\" not in ('artist', 'album', 'track') or \"stories\".\"kind\" = case when \"stories\".\"track_key\" is not null then 'track' when \"stories\".\"album_key\" is not null then 'album' else 'artist' end"
         },
-        "track_stories_cta_check": {
-          "name": "track_stories_cta_check",
-          "value": "\"track_stories\".\"kind\" <> 'support' or (\"track_stories\".\"cta_label\" is not null and \"track_stories\".\"cta_url\" is not null)"
+        "stories_source_check": {
+          "name": "stories_source_check",
+          "value": "\"stories\".\"kind\" = 'support' or (\"stories\".\"source_url\" is not null and \"stories\".\"source_title\" is not null)"
+        },
+        "stories_cta_check": {
+          "name": "stories_cta_check",
+          "value": "\"stories\".\"kind\" <> 'support' or (\"stories\".\"cta_label\" is not null and \"stories\".\"cta_url\" is not null)"
         }
       },
       "isRLSEnabled": false
