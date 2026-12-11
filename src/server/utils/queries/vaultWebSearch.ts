@@ -1,3 +1,4 @@
+import { getShortNameSearchQueries } from "@/lib/source/getShortNameSearchQueries";
 import { getShortNameSearchHandle } from "@/lib/source/getShortNameSearchHandle";
 import { parseMusicDestination } from "@/lib/musicLinks/parseMusicDestination";
 import { corroboratesArtistHomepage, isSavedWebsiteDestination, websiteDestinationKey } from "@/lib/sources/websiteDestinationKey";
@@ -893,8 +894,7 @@ async function searchAndPopulateVaultInternal(
 
     const shortNameHandle = getShortNameSearchHandle(artistName, artist);
     const queries = shortNameHandle
-        ? ["music interview", "music review", "artist profile", "release", "production credits"]
-            .map(angle => `"${shortNameHandle}" ${angle}`)
+        ? getShortNameSearchQueries(artistName, shortNameHandle, [artist.instagram, artist.tiktok, artist.x])
         : [
         `"${artistName}" music artist interview`,
         `"${artistName}" music review`,

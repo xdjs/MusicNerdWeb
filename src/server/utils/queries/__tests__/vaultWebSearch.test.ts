@@ -105,24 +105,27 @@ describe("searchAndPopulateVault", () => {
 
   it("retrieves TK's interview by matching handles without accepting a namesake", async () => {
     const interview = "https://www.musicconnection.com/hip-hop-roundtable-2026/";
+    const feature = "https://1883magazine.com/18-questions-tk-the-legend/";
     const namesake = "https://magazine.example/toronto-tk-interview";
     const acronym = "https://acronyms.thefreedictionary.com/TK";
     const query = '"tkthelegend" music interview';
     mockGetArtist.mockResolvedValue({ id: "a1", name: "TK", instagram: "tkthelegend", tiktok: "TKtheLegend" });
     mockWebSearch.mockImplementation(async q =>
-      q === query ? [hit(interview, "Hip-Hop Roundtable 2026")] : [hit(namesake, "TK Interview"), hit(acronym, "What does TK stand for?")]);
+      q === query ? [hit(interview, "Hip-Hop Roundtable 2026")]
+        : q === '"TK the Legend" music interview artist feature' ? [hit(feature, "18 Questions With TK the Legend")]
+        : [hit(namesake, "TK Interview"), hit(acronym, "What does TK stand for?")]);
     const text = "TK The Legend makes alternative R&B and is building out DARKSIDE. ".repeat(20);
     mockFetchPage.mockImplementation(async url => ({ ...goodPage, title: "Hip-Hop Roundtable 2026",
-      extractedText: url === interview ? text : "TK is an acronym. ".repeat(30),
-      fullText: url === interview ? text : "TK is an acronym. ".repeat(30), resolvedUrl: url }));
-    mockJudge.mockResolvedValue(new Map([[interview, "about-artist"], [namesake, "not-about-artist"], [acronym, "undecided"]]));
+      extractedText: (url === interview || url === feature) ? text : "TK is an acronym. ".repeat(30),
+      fullText: (url === interview || url === feature) ? text : "TK is an acronym. ".repeat(30), resolvedUrl: url }));
+    mockJudge.mockResolvedValue(new Map([[interview, "about-artist"], [feature, "about-artist"], [namesake, "not-about-artist"], [acronym, "undecided"]]));
     const { searchAndPopulateVault } = await import("../vaultWebSearch");
     await searchAndPopulateVault("a1");
     expect(mockWebSearch).toHaveBeenCalledWith(query, expect.anything());
     expect(mockWebSearch).toHaveBeenCalledTimes(5);
-    expect(mockWebSearch.mock.calls.every(([q]) => q.startsWith('"tkthelegend" '))).toBe(true);
-    expect(mockInsert).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(mockInsert.mock.calls[0])).toContain(interview);
+    expect(mockWebSearch).toHaveBeenCalledWith('"TK the Legend" production credits', expect.anything());
+    expect(mockWebSearch.mock.calls.every(([q]) => /^"(tkthelegend|TK the Legend)" /.test(q))).toBe(true);
+    expect(mockInsert.mock.calls.map(([row]) => row.url)).toEqual([interview, feature]);
   });
 
   it("does not re-file a saved website or its redirect, but keeps a page on that site", async () => {
