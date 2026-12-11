@@ -5,6 +5,7 @@ import {
   discoveriesSchema,
   type ResearchDiscovery,
 } from "@/lib/questionResearch/schemas";
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import ResearchDiscoveryCard from "./ResearchDiscoveryCard";
 /** Read-only on mount. Collection and promotion happen only through explicit questions/decisions. */
 export default function ResearchDiscoveryReview({
@@ -33,15 +34,17 @@ export default function ResearchDiscoveryReview({
           ),
         );
         if (!c.signal.aborted) {
+          const candidates = r.candidates.filter(candidate =>
+            candidate.destination !== "lore" || !isLoreProfileDestination(candidate.url));
           setItems((old) =>
             cursor
               ? [
                   ...old,
-                  ...r.candidates.filter(
+                  ...candidates.filter(
                     (v) => !old.some((o) => o.id === v.id),
                   ),
                 ]
-              : r.candidates,
+              : candidates,
           );
           setNext(r.nextCursor);
           setLoaded(true);

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { normalizePublicUrl } from "@/lib/links/normalizePublicUrl";
 import { requestLoreSuggestion } from "@/lib/source/requestLoreSuggestion";
 import { requestLogin } from "@/app/_components/nav/components/requestLogin";
@@ -43,6 +44,10 @@ export default function SuggestLoreSource({ artistId, isClaimed, autoApprove = f
     const normalized = normalizePublicUrl(url);
     if (!normalized) {
       setError("Enter a public website URL.");
+      return;
+    }
+    if (isLoreProfileDestination(normalized)) {
+      setError("Profile pages belong in Links. For Lore, use a specific interview or video URL.");
       return;
     }
     setSubmitting(true);

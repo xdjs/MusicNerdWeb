@@ -4,6 +4,9 @@ import { EditModeContext } from '../EditModeContext';
 import PressAndFeatures from '@/app/artist/[id]/_components/PressAndFeatures';
 import { within } from '@testing-library/react';
 import { getSourceLinks } from '@/lib/musicLinks/getSourceLinks';
+import { getProfileLinks } from "@/lib/artist/getProfileLinks";
+import type { ArtistLink } from "@/server/utils/queries/artistQueries";
+
 jest.mock('next/navigation',()=>({useRouter:()=>({refresh:jest.fn()})}));
 jest.mock('@/hooks/use-toast',()=>({useToast:()=>({toast:jest.fn()})}));
 it.each([false,true])('renders one usable website icon with existing source-review policy in editing=%s', isEditing=>{
@@ -43,4 +46,24 @@ it.each([false,true])('routes the recorded inventory and a local biography recla
  rerender(view({...bio,type:'article'}));
  expect(within(screen.getByTestId('links')).getAllByRole('link')).toHaveLength(1);
  expect(within(screen.getByTestId('lore')).getByRole('link',{name:/The Ellis Court biography/})).toHaveAttribute('href',bio.url);
+});
+
+it('keeps an already-verified YouTube channel only in Links and the individual video only in Lore', () => {
+ const channel = 'https://www.youtube.com/channel/UCkpm-wUvPJ1oLN1wGTfFodg';
+ const video = 'https://www.youtube.com/watch?v=xfq8ThiVA3k';
+ const sources = [
+  { id: 'old-channel', artistId: 'fixture', url: channel, type: 'profile', status: 'approved', title: 'Old channel Lore row' },
+  { id: 'interview', artistId: 'fixture', url: video, type: 'video', status: 'approved', title: 'Tim Quirk interview' },
+ ];
+ const links = getProfileLinks({ spotify: null, deezer: null }, [
+  { siteName: 'youtubechannel', artistUrl: channel, cardPlatformName: 'YouTube' } as ArtistLink,
+ ], 'links');
+ render(<>
+  <div data-testid="links"><SortableArtistLinks artistId="fixture" section="links" links={links} supplementalLinks={getSourceLinks(sources, links)} canEdit={false} /></div>
+  <div data-testid="lore"><PressAndFeatures sources={sources} /></div>
+ </>);
+ expect(within(screen.getByTestId('links')).getAllByRole('link')).toHaveLength(1);
+ expect(within(screen.getByTestId('links')).getByRole('link', { name: 'YouTube' })).toHaveAttribute('href', channel);
+ expect(within(screen.getByTestId('lore')).getAllByRole('link')).toHaveLength(1);
+ expect(within(screen.getByTestId('lore')).getByRole('link', { name: /Tim Quirk interview/ })).toHaveAttribute('href', video);
 });
