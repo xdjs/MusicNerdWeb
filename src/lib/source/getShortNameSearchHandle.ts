@@ -1,5 +1,5 @@
 /** A corroborated handle is a search hint, never evidence to approve a result. */
-export function getShortNameSearchQuery(
+export function getShortNameSearchHandle(
   artistName: string,
   accounts: { instagram?: string | null; tiktok?: string | null; x?: string | null },
 ): string | null {
@@ -9,7 +9,7 @@ export function getShortNameSearchQuery(
   for (const account of [accounts.instagram, accounts.tiktok, accounts.x]) {
     const handle = account?.trim().toLowerCase().replace(/^@/, '');
     if (!handle || !/^[a-z0-9_.]{6,30}$/.test(handle) || !handle.startsWith(name)) continue;
-    if (seen.has(handle)) return `"${handle}" music interview`;
+    if (seen.has(handle)) return handle;
     seen.add(handle);
   }
   return null;

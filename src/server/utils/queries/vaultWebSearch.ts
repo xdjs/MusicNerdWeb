@@ -1,4 +1,4 @@
-import { getShortNameSearchQuery } from "@/lib/source/getShortNameSearchQuery";
+import { getShortNameSearchHandle } from "@/lib/source/getShortNameSearchHandle";
 import { parseMusicDestination } from "@/lib/musicLinks/parseMusicDestination";
 import { corroboratesArtistHomepage, isSavedWebsiteDestination, websiteDestinationKey } from "@/lib/sources/websiteDestinationKey";
 import { setAutomaticCatalogLink } from '../providerIdentity/setAutomaticCatalogLink';
@@ -891,8 +891,12 @@ async function searchAndPopulateVaultInternal(
 
     if (outOfBudget("web search")) return [];
 
-    const queries = [
-        getShortNameSearchQuery(artistName, artist) ?? `"${artistName}" music artist interview`,
+    const shortNameHandle = getShortNameSearchHandle(artistName, artist);
+    const queries = shortNameHandle
+        ? ["music interview", "music review", "artist profile", "release", "production credits"]
+            .map(angle => `"${shortNameHandle}" ${angle}`)
+        : [
+        `"${artistName}" music artist interview`,
         `"${artistName}" music review`,
         `"${artistName}" artist profile`,
         // The bare name, unquoted and unqualified — the way a person searches.
@@ -1319,6 +1323,11 @@ async function searchAndPopulateVaultInternal(
                 // co-director — the most current coverage of him anywhere, lost
                 // both by storing the index and by discarding it.
                 for (const link of page.links ?? []) indexLinks.add(link);
+                dropped++;
+                continue;
+            }
+            // On this path the initials alone are never enough to file a page.
+            if (shortNameHandle && relevance.get(result.url) !== "about-artist") {
                 dropped++;
                 continue;
             }

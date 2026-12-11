@@ -1,8 +1,8 @@
-import { getShortNameSearchQuery } from '../getShortNameSearchQuery';
+import { getShortNameSearchHandle } from '../getShortNameSearchHandle';
 
 it('uses TK’s matching handle as a search hint for the short display name', () => {
-  expect(getShortNameSearchQuery('TK', { instagram: 'tkthelegend', tiktok: '@TKtheLegend' }))
-    .toBe('"tkthelegend" music interview');
+  expect(getShortNameSearchHandle('TK', { instagram: 'tkthelegend', tiktok: '@TKtheLegend' }))
+    .toBe('tkthelegend');
 });
 
 it.each([
@@ -11,9 +11,9 @@ it.each([
   { instagram: 'tkthelegend" OR "anything', tiktok: 'tkthelegend" OR "anything' },
   { instagram: 'https://instagram.com/tkthelegend', tiktok: 'https://instagram.com/tkthelegend' },
 ])('does not substitute an uncertain or invalid handle: %j', accounts => {
-  expect(getShortNameSearchQuery('TK', accounts)).toBeNull();
+  expect(getShortNameSearchHandle('TK', accounts)).toBeNull();
 });
 
 it('does not alter longer artist-name searches', () => {
-  expect(getShortNameSearchQuery('Grimes', { instagram: 'grimesmusic', tiktok: 'grimesmusic' })).toBeNull();
+  expect(getShortNameSearchHandle('Grimes', { instagram: 'grimesmusic', tiktok: 'grimesmusic' })).toBeNull();
 });
