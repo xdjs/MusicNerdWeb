@@ -132,6 +132,33 @@ describe("searchAndPopulateVault", () => {
     expect(mockInsert.mock.calls.map(c => c[0].url)).toContain('https://example.com/interview');
   });
 
+  it("keeps Too Much Joy profiles out of the editor web search, including redirects and followed links", async () => {
+    const discogs = "https://www.discogs.com/artist/537324-Too-Much-Joy";
+    const channel = "https://www.youtube.com/channel/UCkpm-wUvPJ1oLN1wGTfFodg/videos";
+    const interview = "https://www.youtube.com/watch?v=xfq8ThiVA3k";
+    const collision = "https://www.youtube.com/watch?v=yqBG2UgMNf4";
+    const directRedirect = "https://example.com/redirect";
+    const index = "https://example.com/tag/too-much-joy";
+    const followedRedirect = "https://example.com/followed-redirect";
+    const followedProfile = "https://www.youtube.com/@example-too-much-joy/about";
+    mockGetArtist.mockResolvedValue({ id: "a1", name: "Too Much Joy", spotify: null });
+    mockWebSearch.mockResolvedValue([discogs, channel, interview, collision, directRedirect, index].map(url => hit(url, "Too Much Joy")));
+    mockFetchPage.mockImplementation(async url => ({
+      ...goodPage,
+      title: "Too Much Joy",
+      ...(url === directRedirect ? { resolvedUrl: discogs } : {}),
+      ...(url === index ? { links: [followedProfile, followedRedirect] } : {}),
+      ...(url === followedRedirect ? { resolvedUrl: followedProfile } : {}),
+    }));
+    mockJudge.mockImplementation(async (_anchor, candidates) => new Map(
+      candidates.map(c => [c.url, c.url === index ? "lists-artist" : c.url === collision ? "not-about-artist" : "about-artist"])
+    ));
+    const { searchAndPopulateVault } = await import("../vaultWebSearch");
+    await searchAndPopulateVault("a1");
+    expect(mockWebSearch).toHaveBeenCalled();
+    expect(mockInsert.mock.calls.map(c => c[0].url)).toEqual([interview]);
+  });
+
   // ---- Retrieval ---------------------------------------------------------
   it('propagates provider failures for durable searches, retaining best-effort interactive search', async () => {
     mockWebSearch.mockRejectedValue(new Error('provider unavailable'));

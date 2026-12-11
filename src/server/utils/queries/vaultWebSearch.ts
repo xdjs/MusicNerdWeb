@@ -12,6 +12,7 @@ import { db } from "@/server/db/drizzle";
 import { sql } from "drizzle-orm";
 import { isReservedHandle } from "@/lib/platformHandles";
 import { isExcludedLoreDiscoveryUrl } from "@/lib/source/isExcludedLoreDiscoveryUrl";
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { normalizeLoreDiscoveryUrl as normalizeUrl } from "@/lib/source/normalizeLoreDiscoveryUrl";
 import { isBlockedSourceHost } from "@/lib/source/sourceAuthority";
 import { setArtistLink } from "@/server/utils/artistLinkService";
@@ -1270,6 +1271,13 @@ async function searchAndPopulateVaultInternal(
                 continue;
             }
 
+            // A profile may not match an account mapping, but it is still not Lore.
+            // Preserve the verified-account path above rather than blocking a platform.
+            if (isLoreProfileDestination(result.url) || isLoreProfileDestination(page.resolvedUrl ?? "")) {
+                skipped++;
+                continue;
+            }
+
             // A page the judge says is about someone else is dropped outright,
             // not stored as a lead: we READ it and it isn't them. Leads exist for
             // pages we could not read, not for pages we read and rejected.
@@ -1557,7 +1565,7 @@ async function searchAndPopulateVaultInternal(
         // case this exists for — a directory of OTHER people yields links the
         // judge then rejects, costing three fetches and nothing else.
         const toFollow = [...indexLinks]
-            .filter(u => !existingUrls.has(stripQuery(u)) && !isExcludedLoreDiscoveryUrl(u))
+            .filter(u => !existingUrls.has(stripQuery(u)) && !isExcludedLoreDiscoveryUrl(u) && !isLoreProfileDestination(u))
             .slice(0, MAX_INDEX_FOLLOWS);
         if (toFollow.length > 0 && !outOfBudget("index following")) {
             console.log(`[vaultWebSearch] Following ${toFollow.length} link(s) out of index page(s)`);
@@ -1566,7 +1574,8 @@ async function searchAndPopulateVaultInternal(
                 catch { return null; }
             }));
             const readable = followed.filter((f): f is { url: string; page: PageContent } =>
-                !!f && !isExcludedLoreDiscoveryUrl(f.page.resolvedUrl ?? "") && (f.page.fullText?.length ?? 0) > 0);
+                !!f && !isExcludedLoreDiscoveryUrl(f.page.resolvedUrl ?? "") &&
+                !isLoreProfileDestination(f.page.resolvedUrl ?? "") && (f.page.fullText?.length ?? 0) > 0);
             if (readable.length > 0 && !outOfBudget("followed-page judging")) {
                 // Judged exactly like any other candidate — being reached via the
                 // artist's own tag page is a lead, never a verdict.
