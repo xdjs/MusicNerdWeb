@@ -1,3 +1,5 @@
+import { parseMusicDestination } from "@/lib/musicLinks/parseMusicDestination";
+import { corroboratesArtistHomepage, isSavedWebsiteDestination, websiteDestinationKey } from "@/lib/sources/websiteDestinationKey";
 import { setAutomaticCatalogLink } from '../providerIdentity/setAutomaticCatalogLink';
 import { recordArtistActivity } from '../activity/recordArtistActivity';
 import { insertVaultSource, getVaultSourcesByArtistId } from "./dashboardQueries";
@@ -977,6 +979,14 @@ async function searchAndPopulateVaultInternal(
             getVaultSourcesByArtistId(artistId, "rejected"),
         ]);
         const existingSources = [...pendingSources, ...approvedSources, ...rejectedSources];
+        const websiteKeys = new Set(existingSources.flatMap(s => {
+            const key = s.type === "website" ? websiteDestinationKey(s.url) : null;
+            return key ? [key] : [];
+        }));
+        const isSavedWebsite = (url: string) => isSavedWebsiteDestination(url, websiteKeys);
+        const officialHomepageKey = fromMusicBrainz.homepage && !parseMusicDestination(fromMusicBrainz.homepage)
+            ? websiteDestinationKey(fromMusicBrainz.homepage)
+            : null;
         const existingUrls = new Set(
             existingSources.map((s) => normalizeUrl(s.url))
         );
@@ -1006,7 +1016,7 @@ async function searchAndPopulateVaultInternal(
             // Reject non-http(s) schemes and private/local hosts. Still required with
             // a search API: these URLs are rendered as <a href> on a public page, and
             // the provider is an external system whose output we do not control.
-            if (isKnownProfileUrl(result.url, artist as unknown as Record<string, unknown>)) {
+            if (isSavedWebsite(result.url) || isKnownProfileUrl(result.url, artist as unknown as Record<string, unknown>)) {
                 skipped++;
                 continue;
             }
@@ -1130,6 +1140,10 @@ async function searchAndPopulateVaultInternal(
         const hubCandidates: { links: string[]; url: string; aboutArtist: boolean }[] = [];
         let dropped = 0;
         for (const { result, page } of verified) {
+            if (isSavedWebsite(page.resolvedUrl ?? result.url)) {
+                skipped++;
+                continue;
+            }
             // requireFullName: a keyword search returns REAL pages about the wrong
             // person, and the default distinctive-token match is far too loose for
             // that — "Black Dave" reduces to "black", which matches a large share of
@@ -1360,11 +1374,25 @@ async function searchAndPopulateVaultInternal(
             }
 
             const isVerified = verdict === "verified";
+            // A directory relation is a suggestion, not a license to publish a link.
+            const directoryHomepage = !!officialHomepageKey && !parseMusicDestination(page.resolvedUrl ?? result.url) &&
+                [result.url, page.resolvedUrl ?? result.url].some(url => websiteDestinationKey(url) === officialHomepageKey);
+            if (directoryHomepage && (!isVerified || relevance.get(result.url) !== "about-artist")) {
+                dropped++;
+                continue;
+            }
+            const finalUrl = page.resolvedUrl ?? result.url;
+            const officialHomepage = directoryHomepage || (
+                isVerified && relevance.get(result.url) === "about-artist" &&
+                isArtistOwnDomain(finalUrl, artistName) &&
+                corroboratesArtistHomepage(finalUrl, page.outboundLinks ?? [], artist as Record<string, unknown>, provisional) &&
+                !(await nameIsAmbiguousInDirectory(artistId, artistName))
+            );
             try {
                 if (outOfBudget("source insertion")) break;
                 const source = await insertVaultSource({
                     artistId,
-                    url: result.url,
+                    url: officialHomepage ? finalUrl : result.url,
                     // Prefer what the PAGE says it is over what the model said it is —
                     // the page is the authority on its own title and description.
                     title: (isVerified ? page.title : null) ?? result.title,
@@ -1374,7 +1402,7 @@ async function searchAndPopulateVaultInternal(
                     // by while curating — it is never fed to synthesis and the UI labels
                     // it unverified, because it is a guess about the page, not the page.
                     snippet: (isVerified ? page.snippet : undefined) ?? result.snippet ?? "",
-                    type: normalizeSourceType(result.type ?? "article"),
+                    type: officialHomepage ? "website" : normalizeSourceType(result.type ?? "article"),
                     status: "pending",
                     // The verification record itself: extractedText is populated if and
                     // only if we actually read the page and it was about this artist.
@@ -1389,7 +1417,11 @@ async function searchAndPopulateVaultInternal(
                     // about a real artist seven years later.
                     publishedAt: page.publishedAt ?? null,
                 });
-                if (source) saved(source);
+                if (source) {
+                    saved(source);
+                    const key = officialHomepage ? websiteDestinationKey(finalUrl) : null;
+                    if (key) websiteKeys.add(key);
+                }
             } catch (e) {
                 console.error("[vaultWebSearch] Failed to insert source:", result.url, e);
                 if (opts?.requireComplete) throw e;
@@ -1565,7 +1597,7 @@ async function searchAndPopulateVaultInternal(
         // case this exists for — a directory of OTHER people yields links the
         // judge then rejects, costing three fetches and nothing else.
         const toFollow = [...indexLinks]
-            .filter(u => !existingUrls.has(stripQuery(u)) && !isExcludedLoreDiscoveryUrl(u) && !isLoreProfileDestination(u))
+            .filter(u => !existingUrls.has(stripQuery(u)) && !isSavedWebsite(u) && !isExcludedLoreDiscoveryUrl(u) && !isLoreProfileDestination(u))
             .slice(0, MAX_INDEX_FOLLOWS);
         if (toFollow.length > 0 && !outOfBudget("index following")) {
             console.log(`[vaultWebSearch] Following ${toFollow.length} link(s) out of index page(s)`);
@@ -1575,7 +1607,7 @@ async function searchAndPopulateVaultInternal(
             }));
             const readable = followed.filter((f): f is { url: string; page: PageContent } =>
                 !!f && !isExcludedLoreDiscoveryUrl(f.page.resolvedUrl ?? "") &&
-                !isLoreProfileDestination(f.page.resolvedUrl ?? "") && (f.page.fullText?.length ?? 0) > 0);
+                !isSavedWebsite(f.page.resolvedUrl ?? f.url) && !isLoreProfileDestination(f.page.resolvedUrl ?? "") && (f.page.fullText?.length ?? 0) > 0);
             if (readable.length > 0 && !outOfBudget("followed-page judging")) {
                 // Judged exactly like any other candidate — being reached via the
                 // artist's own tag page is a lead, never a verdict.
