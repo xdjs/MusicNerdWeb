@@ -3,7 +3,7 @@ export function planArtistResearchQueries(input: {
   name: string;
   releases?: string[];
   handles?: (string | null | undefined)[];
-}): { lane: "links" | "lore"; query: string }[] {
+}): { lane: "links" | "lore" | "editorial"; query: string }[] {
   const name = input.name
     .replace(/["\r\n]/g, " ")
     .trim()
@@ -59,6 +59,6 @@ export function planArtistResearchQueries(input: {
             ? `${subject} release`
             : name,
     },
-    { lane: "lore", query: `${subject} discogs credits` },
+    { lane: "editorial", query: `${subject} musician interview magazine podcast` },
   ];
 }

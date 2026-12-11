@@ -1,3 +1,4 @@
+import { searchEditorialCandidates } from "@/server/utils/searchEditorialCandidates";
 import { isResearchArchiveUrl } from "@/lib/source/isResearchArchiveUrl";
 import { queuePressAccountReview } from "./queuePressAccountReview";
 import { planArtistResearchQueries } from "@/lib/source/planArtistResearchQueries";
@@ -918,8 +919,14 @@ async function searchAndPopulateVaultInternal(
 
     try {
         const perQuery = await Promise.all(
-            queries.map(({ query }) => webSearch(query, { maxResults: TAVILY_RESULTS_PER_QUERY,
-                ...(opts?.requireComplete ? { throwOnError: true } : {}) })),
+            queries.map(async ({ query, lane }) => {
+                if (lane === "editorial") {
+                    const editorial = await searchEditorialCandidates(query);
+                    if (editorial?.length) return editorial;
+                }
+                return webSearch(query, { maxResults: TAVILY_RESULTS_PER_QUERY,
+                    ...(opts?.requireComplete ? { throwOnError: true } : {}) });
+            }),
         );
 
         // MusicBrainz names the artist's official homepage, and until a review
@@ -941,7 +948,7 @@ async function searchAndPopulateVaultInternal(
 
         // Dedupe across queries by URL; the three angles overlap heavily.
         const byUrl = new Map<string, WebSearchResult>();
-        const interleaved = Array.from({ length: TAVILY_RESULTS_PER_QUERY }, (_, rank) =>
+        const interleaved = Array.from({ length: Math.max(0, ...perQuery.map(hits => hits.length)) }, (_, rank) =>
             perQuery.flatMap(hits => hits[rank] ? [hits[rank]] : []),
         ).flat();
         for (const hit of [...seeded, ...interleaved]) {

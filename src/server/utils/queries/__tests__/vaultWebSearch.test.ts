@@ -14,6 +14,10 @@ const mockQueueReview = jest.fn(async () => {});
 jest.mock("../queuePressAccountReview", () => ({
   queuePressAccountReview: (...a) => mockQueueReview(...a),
 }));
+const mockEditorialSearch = jest.fn().mockResolvedValue(null);
+jest.mock("@/server/utils/searchEditorialCandidates", () => ({
+  searchEditorialCandidates: (...a) => mockEditorialSearch(...a),
+}));
 const mockWebSearch = jest.fn();
 jest.mock("@/server/utils/webSearch", () => ({
   webSearch: (...a) => mockWebSearch(...a),
@@ -89,6 +93,7 @@ describe("searchAndPopulateVault", () => {
     jest.resetModules();
     mockVerifyPair.mockReset(); mockVerifyPair.mockResolvedValue(false);
     mockQueueReview.mockClear();
+    mockEditorialSearch.mockReset().mockResolvedValue(null);
     mockWebSearch.mockReset();
     mockWebSearch.mockResolvedValue([]);
     // Reset per test: a leaked MusicBrainz result feeds URLs into whatever
@@ -113,17 +118,18 @@ describe("searchAndPopulateVault", () => {
     mockJudge.mockImplementation(async (_anchor, candidates) => new Map(candidates.map(c => [c.url, "undecided"])));
   });
 
-  it("retrieves TK's interview by matching handles without accepting a namesake", async () => {
+  it("queues TK's editorial hits and rejects namesakes from either provider", async () => {
     const interview = "https://www.musicconnection.com/hip-hop-roundtable-2026/";
     const feature = "https://1883magazine.com/18-questions-tk-the-legend/";
     const namesake = "https://magazine.example/toronto-tk-interview";
     const acronym = "https://acronyms.thefreedictionary.com/TK";
     const query = '"tkthelegend" music artist interview podcast';
     mockGetArtist.mockResolvedValue({ id: "a1", name: "TK", instagram: "tkthelegend", tiktok: "TKtheLegend" });
-    mockWebSearch.mockImplementation(async q =>
-      q === query ? [hit(interview, "Hip-Hop Roundtable 2026")]
-        : q === '"TK the Legend" music review' ? [hit(feature, "18 Questions With TK the Legend")]
-        : [hit(namesake, "TK Interview"), hit(acronym, "What does TK stand for?")]);
+    mockEditorialSearch.mockResolvedValueOnce([
+      hit(interview, "Hip-Hop Roundtable 2026"), hit(feature, "18 Questions With TK the Legend"),
+      hit(namesake, "TK Interview"),
+    ]);
+    mockWebSearch.mockResolvedValue([hit(acronym, "What does TK stand for?")]);
     const text = "TK The Legend makes alternative R&B and is building out DARKSIDE. ".repeat(20);
     mockFetchPage.mockImplementation(async url => ({ ...goodPage, title: "Hip-Hop Roundtable 2026",
       extractedText: (url === interview || url === feature) ? text : "TK is an acronym. ".repeat(30),
@@ -132,8 +138,8 @@ describe("searchAndPopulateVault", () => {
     const { searchAndPopulateVault } = await import("../vaultWebSearch");
     await searchAndPopulateVault("a1");
     expect(mockWebSearch).toHaveBeenCalledWith(query, expect.anything());
-    expect(mockWebSearch).toHaveBeenCalledTimes(5);
-    expect(mockWebSearch).toHaveBeenCalledWith('"TK the Legend" discogs credits', expect.anything());
+    expect(mockWebSearch).toHaveBeenCalledTimes(4);
+    expect(mockEditorialSearch).toHaveBeenCalledWith('"TK the Legend" musician interview magazine podcast');
     expect(mockWebSearch.mock.calls.every(([q]) => /^"(tkthelegend|TK the Legend)" /.test(q))).toBe(true);
     expect(mockInsert.mock.calls.map(([row]) => row.url)).toEqual([interview, feature]);
   });
@@ -348,15 +354,13 @@ describe("searchAndPopulateVault", () => {
 
     const queries = mockWebSearch.mock.calls.map(c => c[0]);
     expect(queries).toHaveLength(5);
-    // The fifth asks a credits database. None of the editorial queries would
-    // ever return one, and for a producer or engineer that is where most of
-    // their actual work is recorded.
-    expect(queries).toContain('"Grimes" discogs credits');
+    // When Exa is unavailable, the fifth query falls back to Tavily.
+    expect(queries).toContain('"Grimes" musician interview magazine podcast');
 
     // Three quoted. Unquoted, a multi-word name matches each token
     // independently — which is exactly how "Black Dave" returns Dave the UK
     // rapper.
-    // Four quoted now: three editorial angles plus the credits lookup.
+    // Four quoted queries plus one bare-name lookup.
     expect(queries.filter(q => q.includes('"Grimes"'))).toHaveLength(4);
 
     // And one bare. All three quoted queries demand the exact phrase AND an
