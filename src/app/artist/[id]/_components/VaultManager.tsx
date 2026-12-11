@@ -54,7 +54,6 @@ export default function VaultManager({ artistId, pendingSources, approvedSources
   }, [serverReviewKey, pendingSources, approvedSources]);
 
   const [searching, setSearching] = useState(false);
-  const [searchPhraseIdx, setSearchPhraseIdx] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [newUrl, setNewUrl] = useState("");
   const [addingUrl, setAddingUrl] = useState(false);
@@ -92,21 +91,6 @@ export default function VaultManager({ artistId, pendingSources, approvedSources
   const visibleApproved = reviewOnly ? filteredApproved : filteredApproved.slice(currentPage * 5, currentPage * 5 + 5);
   useEffect(() => { setSourcePage(0); setSelectedIds(new Set()); }, [sourceQuery, typeFilter]);
 
-  // Rotating status phrases for the web-search button so a 10–30s wait feels alive.
-  const SEARCH_PHRASES = useMemo(
-    () => ["Searching the web…", "Reading sources…", "Finding press mentions…", "Almost there…"],
-    []
-  );
-  useEffect(() => {
-    if (!searching) {
-      setSearchPhraseIdx(0);
-      return;
-    }
-    const id = setInterval(() => {
-      setSearchPhraseIdx((i) => (i + 1) % SEARCH_PHRASES.length);
-    }, 2500);
-    return () => clearInterval(id);
-  }, [searching, SEARCH_PHRASES.length]);
 
   if (!isEditing) return null;
 
@@ -241,12 +225,15 @@ export default function VaultManager({ artistId, pendingSources, approvedSources
           toast({ title: "No new sources found" });
         } else {
           // Show the found sources immediately in the pending list — no manual refresh.
-          setPending(prev => [...found, ...prev]);
+          setPending(prev => [...found, ...prev.filter(source => !found.some(item => item.id === source.id))]);
+          setPendingPage(0);
           toast({ title: `Found ${found.length} source(s)`, description: "Added below for you to review." });
         }
       } else {
         toast({ title: "Search failed", description: res.error ?? "Please try again", variant: "destructive" });
       }
+    } catch {
+      toast({ title: "Search failed", description: "Reload the profile to check for results before trying again.", variant: "destructive" });
     } finally {
       setSearching(false);
     }
@@ -305,7 +292,11 @@ export default function VaultManager({ artistId, pendingSources, approvedSources
   return (
     <div className="space-y-4">
       {!reviewOnly && <>
-      <details className="group rounded-xl border border-black/10 p-3 text-foreground dark:border-white/15"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden"><span>Add sources <span className="ml-1 text-xs font-normal text-muted-foreground">URL, file, or web search</span></span><ChevronDown size={18} aria-hidden="true" className="shrink-0 group-open:rotate-180" /></summary><div className="mt-4 space-y-3">
+      <Button size="sm" variant="glass" disabled={searching} onClick={handleWebSearch}>
+        {searching && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+        <span aria-live="polite">{searching ? "Searching the web…" : "Search web for sources"}</span>
+      </Button>
+      <details className="group rounded-xl border border-black/10 p-3 text-foreground dark:border-white/15"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden"><span>Add sources <span className="ml-1 text-xs font-normal text-muted-foreground">URL or file</span></span><ChevronDown size={18} aria-hidden="true" className="shrink-0 group-open:rotate-180" /></summary><div className="mt-4 space-y-3">
       {/* What Lore is for */}
       <p className="text-xs text-muted-foreground leading-relaxed">
         Add articles, interviews, or files for Music Nerd to use when answering questions about you.
@@ -327,7 +318,7 @@ export default function VaultManager({ artistId, pendingSources, approvedSources
         </Button>
       </div>
 
-      {/* Upload (drop zone + click) and web search */}
+      {/* Upload (drop zone + click) */}
       <div
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
@@ -348,21 +339,11 @@ export default function VaultManager({ artistId, pendingSources, approvedSources
             for (const f of files) await handleUpload(f);
           }}
         />
-        <p className="text-sm text-muted-foreground mb-2">Drag &amp; drop files here, or use the buttons below.</p>
+        <p className="text-sm text-muted-foreground mb-2">Drag &amp; drop files here, or choose a file.</p>
         <p className="text-xs text-muted-foreground mb-3">Maximum {VAULT_UPLOAD_LIMIT_LABEL}. PDF, TXT, MD, CSV, JSON, DOC/DOCX, images and audio. Use text-based PDFs so Lore can read their contents.</p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="glass" disabled={uploading} onClick={() => fileRef.current?.click()}>
             {uploading ? "Uploading…" : "Upload file"}
-          </Button>
-          <Button size="sm" variant="glass" disabled={searching} onClick={handleWebSearch}>
-            {searching ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" aria-hidden="true" />
-                <span aria-live="polite">{SEARCH_PHRASES[searchPhraseIdx]}</span>
-              </>
-            ) : (
-              "Search web for sources"
-            )}
           </Button>
         </div>
       </div>

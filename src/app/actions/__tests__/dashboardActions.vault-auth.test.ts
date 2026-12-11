@@ -37,12 +37,21 @@ describe('vault action authorization', () => {
     const { actions, users } = await setup();
     const { searchAndPopulateVault } = await import('@/server/utils/queries/vaultWebSearch');
     (users.getUserById as jest.Mock).mockResolvedValue({ id: 'admin-1', isAdmin: true });
-    (searchAndPopulateVault as jest.Mock).mockResolvedValue(3);
+    (searchAndPopulateVault as jest.Mock).mockResolvedValue([]);
 
     const res = await actions.searchWebForSources('artist-they-dont-own', 'admin-token');
 
     expect(res.success).toBe(true);
-    expect(searchAndPopulateVault).toHaveBeenCalledWith('artist-they-dont-own', { ownership: { userId: 'admin-1', expectedClaimId: 'claim-1', trigger: 'editor_search' } });
+    expect(searchAndPopulateVault).toHaveBeenCalledWith('artist-they-dont-own', { requireComplete: true, ownership: { userId: 'admin-1', expectedClaimId: 'claim-1', trigger: 'editor_search' } });
+  });
+
+  it('reports provider failure rather than zero results', async () => {
+    const { actions, users } = await setup();
+    const { searchAndPopulateVault } = await import('@/server/utils/queries/vaultWebSearch');
+    (users.getUserById as jest.Mock).mockResolvedValue({ id: 'admin-1', isAdmin: true });
+    (searchAndPopulateVault as jest.Mock).mockRejectedValue(new Error('Provider unavailable'));
+    expect(await actions.searchWebForSources('artist-1', 'admin-token'))
+      .toEqual({ success: false, error: 'Failed to search for sources' });
   });
 
   it.each([['no token', null], ['an unverified token', 'bad-token']])('refuses a search with %s', async (_label, token) => {

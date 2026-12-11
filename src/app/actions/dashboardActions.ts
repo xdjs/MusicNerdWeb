@@ -26,7 +26,7 @@ export async function searchWebForSources(artistId: string, accessToken: string 
         const auth = await verifyArtistEditable(user.id, artistId);
         if (!auth.ok) return { success: false, error: auth.error };
 
-        const sources = await searchAndPopulateVault(artistId, { ownership: { userId: user.id, expectedClaimId: auth.claimId, trigger: 'editor_search' } });
+        const sources = await searchAndPopulateVault(artistId, { requireComplete: true, ownership: { userId: user.id, expectedClaimId: auth.claimId, trigger: 'editor_search' } });
         return { success: true, count: sources.length, sources };
     } catch (error) {
         console.error("[searchWebForSources] Error:", error);

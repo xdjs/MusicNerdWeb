@@ -103,6 +103,25 @@ describe("searchAndPopulateVault", () => {
     mockJudge.mockImplementation(async (_anchor, candidates) => new Map(candidates.map(c => [c.url, "undecided"])));
   });
 
+  it("retrieves TK's interview by matching handles without accepting a namesake", async () => {
+    const interview = "https://www.musicconnection.com/hip-hop-roundtable-2026/";
+    const namesake = "https://magazine.example/atlanta-tk-interview";
+    const query = '"tkthelegend" music interview';
+    mockGetArtist.mockResolvedValue({ id: "a1", name: "TK", instagram: "tkthelegend", tiktok: "TKtheLegend" });
+    mockWebSearch.mockImplementation(async q =>
+      q === query ? [hit(interview, "Hip-Hop Roundtable 2026")] : [hit(namesake, "TK Interview")]);
+    const text = "TK The Legend makes alternative R&B and is building out DARKSIDE. ".repeat(20);
+    mockFetchPage.mockImplementation(async url => ({ ...goodPage, title: "Hip-Hop Roundtable 2026",
+      extractedText: text, fullText: text, resolvedUrl: url }));
+    mockJudge.mockResolvedValue(new Map([[interview, "about-artist"], [namesake, "not-about-artist"]]));
+    const { searchAndPopulateVault } = await import("../vaultWebSearch");
+    await searchAndPopulateVault("a1");
+    expect(mockWebSearch).toHaveBeenCalledWith(query, expect.anything());
+    expect(mockWebSearch).toHaveBeenCalledTimes(5);
+    expect(mockInsert).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(mockInsert.mock.calls[0])).toContain(interview);
+  });
+
   it("does not re-file a saved website or its redirect, but keeps a page on that site", async () => {
     const home = "https://peterango.com/";
     const alias = "http://www.peterango.com/?utm_source=search";

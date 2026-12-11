@@ -1,3 +1,4 @@
+import { getShortNameSearchQuery } from "@/lib/source/getShortNameSearchQuery";
 import { parseMusicDestination } from "@/lib/musicLinks/parseMusicDestination";
 import { corroboratesArtistHomepage, isSavedWebsiteDestination, websiteDestinationKey } from "@/lib/sources/websiteDestinationKey";
 import { setAutomaticCatalogLink } from '../providerIdentity/setAutomaticCatalogLink';
@@ -891,7 +892,7 @@ async function searchAndPopulateVaultInternal(
     if (outOfBudget("web search")) return [];
 
     const queries = [
-        `"${artistName}" music artist interview`,
+        getShortNameSearchQuery(artistName, artist) ?? `"${artistName}" music artist interview`,
         `"${artistName}" music review`,
         `"${artistName}" artist profile`,
         // The bare name, unquoted and unqualified — the way a person searches.
