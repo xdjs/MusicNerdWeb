@@ -19,6 +19,7 @@ import type { MusicPlatform } from "@/server/utils/musicPlatform";
 import { requestLogin } from "@/app/_components/nav/components/requestLogin";
 import { trackEvent } from "@/lib/analytics/trackEvent";
 import { trackAddArtistResult } from "@/lib/analytics/trackAddArtistResult";
+import { searchArtistsPath } from '@/lib/search/searchArtistsPath';
 import { musicNerdApiUrl } from "@/lib/musicNerdApi/musicNerdApiUrl";
 
 const queryClient = new QueryClient({
@@ -215,12 +216,7 @@ function SearchBarInner({ isTopSide = false, appearance = "nav", signedIn }: Sea
         queryFn: async () => {
             if (!debouncedQuery || debouncedQuery.trim() === '') return [];
 
-            const response = await fetch(musicNerdApiUrl('/api/searchArtists'), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ query: debouncedQuery }),
+            const response = await fetch(musicNerdApiUrl(searchArtistsPath(debouncedQuery)), {
                 credentials: 'omit',
             });
             if (!response.ok) {
@@ -234,7 +230,7 @@ function SearchBarInner({ isTopSide = false, appearance = "nav", signedIn }: Sea
                 throw Object.assign(new Error(message), { status: response.status });
             }
             const data = await response.json();
-            return data.results;
+            return data.artists;
         },
         enabled: debouncedQuery.trim() !== '',
         retry: (failureCount, searchError) => {

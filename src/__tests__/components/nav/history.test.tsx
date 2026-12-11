@@ -40,7 +40,7 @@ function makeDbResult(id: string, name: string) {
 function mockSearchResults(results: object[]) {
     global.fetch = jest.fn().mockResolvedValue({
         ok: true,
-        json: () => Promise.resolve({ results }),
+        json: () => Promise.resolve({ status: 'ok', artists: results }),
     });
 }
 
