@@ -158,6 +158,31 @@ describe("searchAndPopulateVault", () => {
     expect(mockInsert.mock.calls.map(([row]) => [row.url, row.status])).toEqual([[interview, "pending"]]);
   });
 
+  it.each(["new", "rejected", "uncertain"])("routes Arkive's publisher video conservatively (%s)", async (variant) => {
+    const article = "https://arkive.co/episodes/meet-your-makers-cherele-floridas-finest-femcee/";
+    const video = "https://www.youtube.com/watch?v=G81EtsIxsew";
+    mockGetArtist.mockResolvedValue({ id: "a1", name: "Cherele" });
+    mockEditorialSearch.mockResolvedValueOnce([hit(article, "Cherele interview")]);
+    if (variant === "rejected") mockGetSources.mockImplementation(async (_id, status) =>
+      status === "rejected" ? [{ url: video + "&t=91s", type: "video" }] : []);
+    const text = "Cherele describes her music and the Florida scene. ".repeat(30);
+    mockFetchPage.mockResolvedValue({ ...goodPage, fullText: text, extractedText: text,
+      publisherVideo: { url: video, title: "Meet Your Makers: Cherele" },
+    });
+    mockJudge.mockResolvedValue(new Map([[article, variant === "uncertain" ? "undecided" : "about-artist"]]));
+    const { searchAndPopulateVault } = await import("../vaultWebSearch");
+    const { isCitableSource } = await import("@/server/utils/sourceVerification");
+    await searchAndPopulateVault("a1");
+    const videos = mockInsert.mock.calls.map(([row]) => row).filter(row => row.type === "video");
+    if (variant === "new") {
+      expect(videos).toHaveLength(1);
+      expect(videos[0]).toMatchObject({ url: video, status: "pending", extractedText: null });
+      expect(isCitableSource({ ...videos[0], status: "approved" })).toBe(false);
+    } else expect(videos).toEqual([]);
+    expect(mockFetchPage.mock.calls.map(([url]) => url)).not.toContain(video);
+    expect(mockSetLink).not.toHaveBeenCalled();
+  });
+
   it("sends a press lead to link review while keeping the original article in Lore", async () => {
     const press = "https://csquared.info/cherele-releases-new-single-radical-via-randy-ojeda-esq/";
     const archive = "https://bodegasync.com/tag/cherele";

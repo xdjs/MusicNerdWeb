@@ -1142,6 +1142,7 @@ async function searchAndPopulateVaultInternal(
         /** Outbound links per page, examined for ownership once the loop is done. */
         const hubCandidates: { links: string[]; url: string; aboutArtist: boolean }[] = [];
         let dropped = 0;
+        let publisherVideoQueued = false;
         for (const { result, page } of verified) {
             if (isSavedWebsite(page.resolvedUrl ?? result.url)) {
                 skipped++;
@@ -1438,6 +1439,24 @@ async function searchAndPopulateVaultInternal(
                 });
                 if (source) {
                     saved(source);
+                    const video = page.publisherVideo;
+                    if (isVerified && relevance.get(result.url) === "about-artist" && video && !publisherVideoQueued &&
+                        nameAppearsIn(video.title, artistName, { requireFullName: true })) {
+                        const videoKey = normalizeUrl(video.url);
+                        if (!existingUrls.has(videoKey) && !outOfBudget("publisher video review")) {
+                            existingUrls.add(videoKey);
+                            const lead = await insertVaultSource({
+                                artistId, url: video.url, title: video.title, type: "video",
+                                status: "pending", extractedText: null, ogImage: null,
+                                snippet: "Video embedded by the publisher. Transcript not verified.",
+                                publishedAt: null,
+                            });
+                            if (lead) {
+                                publisherVideoQueued = true;
+                                saved(lead);
+                            }
+                        }
+                    }
                     const key = officialHomepage ? websiteDestinationKey(finalUrl) : null;
                     if (key) websiteKeys.add(key);
                 }

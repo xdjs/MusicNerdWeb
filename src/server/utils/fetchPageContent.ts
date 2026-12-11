@@ -1,6 +1,9 @@
 import { extractPodcastEpisodeIdentity, type PodcastEpisodeIdentity } from "@/lib/source/podcastEpisodeIdentity";
 
+import { extractPublisherVideo, type PublisherVideo } from "@/lib/source/extractPublisherVideo";
+
 export interface PageContent {
+    publisherVideo?: PublisherVideo;
     podcastEpisode?: PodcastEpisodeIdentity | null;
     /** Actual response URL after HTTP redirects, even when the response is not readable. */
     resolvedUrl?: string;
@@ -415,6 +418,7 @@ export async function fetchPageContent(
     let publishedAt: string | null = null;
     let links: string[] | undefined;
     let outboundLinks: string[] | undefined;
+    let publisherVideo: PublisherVideo | undefined;
     let podcastEpisode: PodcastEpisodeIdentity | null = null;
 
     if (isUnsafeUrl(url)) {
@@ -433,6 +437,8 @@ export async function fetchPageContent(
         resolvedUrl = res.url || url;
         if (res.ok) {
             const html = await res.text();
+            const video = extractPublisherVideo(html, resolvedUrl);
+            if (video) publisherVideo = { ...video, title: decodeEntities(video.title) };
             podcastEpisode = extractPodcastEpisodeIdentity(resolvedUrl, html);
 
             // Extract <title>
@@ -482,5 +488,5 @@ export async function fetchPageContent(
         else failure = "network";
     }
 
-    return { title, snippet, extractedText, ogImage, status, failure, fullText, publishedAt, links, outboundLinks, resolvedUrl, podcastEpisode };
+    return { title, snippet, extractedText, ogImage, status, failure, fullText, publishedAt, links, outboundLinks, resolvedUrl, podcastEpisode, publisherVideo };
 }
