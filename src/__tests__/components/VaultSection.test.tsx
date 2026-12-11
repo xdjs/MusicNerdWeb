@@ -5,7 +5,7 @@ import VaultSection from '@/app/artist/[id]/_components/VaultSection';
 import { EditModeContext } from '@/app/_components/EditModeContext';
 
 jest.mock('@/app/artist/[id]/_components/RevealSection', () => function RevealSection({ children }: any) { return <section>{children}</section>; });
-jest.mock('@/app/artist/[id]/_components/VaultManager', () => function VaultManager() { return <div data-testid="vault-manager" />; });
+jest.mock('@/app/artist/[id]/_components/VaultManager', () => function VaultManager({ pendingSources, approvedSources }: any) { return <div data-testid="vault-manager" data-pending={pendingSources.map((s: any) => s.id).join(",")} data-approved={approvedSources.map((s: any) => s.id).join(",")} />; });
 jest.mock('@/app/artist/[id]/_components/SuggestLoreSource', () => function SuggestLoreSource() { return <div data-testid="suggest-lore-source" />; });
 
 const approved = [{ id: 'a', artistId: 'x', url: 'https://example.com/interview', title: 'Artist interview', status: 'approved' }];
@@ -13,7 +13,7 @@ const approved = [{ id: 'a', artistId: 'x', url: 'https://example.com/interview'
 function renderCtx(value: { isEditing: boolean; canEdit: boolean }, props: any) {
   return render(
     <EditModeContext.Provider value={{ ...value, toggle: jest.fn() }}>
-      <VaultSection artistId="x" isClaimed pendingSources={[]} approvedSources={props.approvedSources} />
+      <VaultSection artistId="x" isClaimed pendingSources={props.pendingSources ?? []} approvedSources={props.approvedSources} />
     </EditModeContext.Provider>
   );
 }
@@ -58,4 +58,25 @@ describe('VaultSection visibility', () => {
     expect(screen.queryByRole('link', { name: /Official website/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/No Lore sources to show yet/)).not.toBeInTheDocument();
   });
+});
+
+const discogsProfile = { ...approved[0], id: 'discogs', url: 'https://www.discogs.com/artist/537324-Too-Much-Joy', title: 'Discogs artist page', type: 'profile' };
+const youtubeChannel = { ...approved[0], id: 'channel', url: 'https://www.youtube.com/channel/UCkpm-wUvPJ1oLN1wGTfFodg/videos', title: 'Artist YouTube channel', type: 'interview' };
+const youtubeInterview = { ...approved[0], id: 'video', url: 'https://www.youtube.com/watch?v=xfq8ThiVA3k', title: 'Tim Quirk interview', type: 'video' };
+
+it('keeps saved profile destinations out of public Lore but keeps the video card', () => {
+  renderCtx({ isEditing: false, canEdit: false }, { approvedSources: [discogsProfile, youtubeChannel, youtubeInterview] });
+  expect(screen.queryByRole('link', { name: /Discogs artist page/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /Artist YouTube channel/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Tim Quirk interview/ })).toHaveAttribute('href', youtubeInterview.url);
+});
+
+it('filters both pending and approved profiles out of the Lore editor and count', () => {
+  renderCtx({ isEditing: true, canEdit: true }, {
+    approvedSources: [youtubeChannel, youtubeInterview],
+    pendingSources: [{ ...discogsProfile, status: 'pending' }, { ...approved[0], status: 'pending' }],
+  });
+  expect(screen.getByTestId('vault-manager')).toHaveAttribute('data-pending', 'a');
+  expect(screen.getByTestId('vault-manager')).toHaveAttribute('data-approved', 'video');
+  expect(screen.getByRole('tab', { name: 'Lore 2' })).toBeVisible();
 });

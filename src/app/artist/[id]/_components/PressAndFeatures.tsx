@@ -1,4 +1,5 @@
 "use client";
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { isDestinationSource } from "@/lib/musicLinks/isDestinationSource";
 
 import { useState, useRef, useMemo, useCallback, useEffect } from "react";
@@ -178,7 +179,7 @@ function PodcastCard({ sources }: { sources: VaultSource[] }) {
 
 export default function PressAndFeatures({ sources: allSources }: PressAndFeaturesProps) {
     // Primary website destinations live in Links; supporting pages retain their Lore cards.
-    const cards = useMemo(() => groupPodcastSources(allSources.filter((s) => !isDestinationSource(s, allSources))), [allSources]);
+    const cards = useMemo(() => groupPodcastSources(allSources.filter((s) => !isLoreProfileDestination(s.url) && !isDestinationSource(s, allSources))), [allSources]);
     const [activeFilter, setActiveFilter] = useState<string | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
 
