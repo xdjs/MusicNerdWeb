@@ -709,7 +709,9 @@ export const stories = pgTable("stories", {
 }, (table) => [
 	index("stories_artist_track_album").using("btree", table.artistId.asc().nullsLast().op("uuid_ops"), table.trackKey.asc().nullsLast().op("text_ops"), table.albumKey.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
 	check("stories_kind_check", sql`${table.kind} in ('artist', 'album', 'track', 'discovery', 'support')`),
-	check("stories_level_check", sql`${table.kind} not in ('artist', 'album', 'track') or ${table.kind} = case when ${table.trackKey} is not null then 'track' when ${table.albumKey} is not null then 'album' else 'artist' end`),
+	// A track's or album's list has Music Nerd TV's shape (artist, track or album, discovery), so an
+	// artist story may carry a track or album key; a track or album story needs its own.
+	check("stories_level_check", sql`(${table.kind} <> 'track' or ${table.trackKey} is not null) and (${table.kind} <> 'album' or (${table.albumKey} is not null and ${table.trackKey} is null))`),
 	check("stories_source_check", sql`${table.kind} = 'support' or (${table.sourceUrl} is not null and ${table.sourceTitle} is not null)`),
 	check("stories_cta_check", sql`${table.kind} <> 'support' or (${table.ctaLabel} is not null and ${table.ctaUrl} is not null)`),
 	pgPolicy("mnweb_select_stories", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
