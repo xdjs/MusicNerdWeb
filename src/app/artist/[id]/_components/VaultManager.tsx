@@ -31,7 +31,7 @@ interface VaultManagerProps {
 }
 
 export default function VaultManager({ artistId, pendingSources, approvedSources, reviewOnly = false, canPublishSources = false }: VaultManagerProps) {
-  const { isEditing } = useContext(EditModeContext);
+  const { isEditing, refreshProfile } = useContext(EditModeContext);
   const { toast } = useToast();
   const router = useRouter();
   // Server refreshes can resolve a newly uploaded source's contributor while
@@ -218,6 +218,8 @@ export default function VaultManager({ artistId, pendingSources, approvedSources
     try {
       const res = await searchWebForCallerSources(artistId);
       if (res.success) {
+        // The link review has a separate server read, even if Lore was empty.
+        refreshProfile?.();
         // Derive both the count shown and the list update from the same array, so the
         // toast can never claim "Found N" while nothing actually renders.
         const found = (res.sources ?? []).filter(source => !isLoreProfileDestination(source.url));

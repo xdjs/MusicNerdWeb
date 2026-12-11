@@ -1,5 +1,7 @@
-import { getShortNameSearchQueries } from "@/lib/source/getShortNameSearchQueries";
-import { getShortNameSearchHandle } from "@/lib/source/getShortNameSearchHandle";
+import { isResearchArchiveUrl } from "@/lib/source/isResearchArchiveUrl";
+import { queuePressAccountReview } from "./queuePressAccountReview";
+import { planArtistResearchQueries } from "@/lib/source/planArtistResearchQueries";
+import { readCachedLatestArtistReleases } from "@/server/utils/musicPlatform/readCachedLatestArtistReleases";
 import { parseMusicDestination } from "@/lib/musicLinks/parseMusicDestination";
 import { corroboratesArtistHomepage, isSavedWebsiteDestination, websiteDestinationKey } from "@/lib/sources/websiteDestinationKey";
 import { setAutomaticCatalogLink } from '../providerIdentity/setAutomaticCatalogLink';
@@ -892,36 +894,31 @@ async function searchAndPopulateVaultInternal(
 
     if (outOfBudget("web search")) return [];
 
-    const shortNameHandle = getShortNameSearchHandle(artistName, artist);
-    const queries = shortNameHandle
-        ? getShortNameSearchQueries(artistName, shortNameHandle, [artist.instagram, artist.tiktok, artist.x])
-        : [
-        `"${artistName}" music artist interview`,
-        `"${artistName}" music review`,
-        `"${artistName}" artist profile`,
-        // The bare name, unquoted and unqualified — the way a person searches.
-        // The three above all demand the exact phrase AND an editorial word, so
-        // they systematically miss the artist's OWN pages: Black Dave MK2's
-        // instagram is titled "Black Dave! (@blackdave.xyz)" and never contains
-        // the string "Black Dave MK2", and his website blackdave.xyz appears
-        // for `black dave mk2` and for nothing we were asking.
-        //
-        // This is the query that loses the exact-phrase protection, so it is the
-        // one the judge and the corroboration rules exist to clean up after.
-        artistName,
-        // CREDITS, which none of the above will ever find. The editorial queries
-        // want articles and the bare name wants anything; neither surfaces a
-        // credits database, and for a producer or an engineer that is where
-        // most of their actual work is recorded. Pete Rango appears in the
-        // credits of other artists' releases on Discogs and nothing we searched
-        // for would have returned it — his vault had a Clubhouse profile in it
-        // and no record of the records he made.
-        `"${artistName}" discogs credits`,
-    ];
+    const spotifyId = typeof artist.spotify === "string" ? artist.spotify : "";
+    const catalog = spotifyId
+        ? await (async () => {
+            try {
+                return await getSpotifyCatalogNames(spotifyId, await getSpotifyHeaders());
+            } catch {
+                return { releases: [] as string[], topTracks: [] as string[] };
+            }
+        })()
+        : { releases: [] as string[], topTracks: [] as string[] };
+    const cachedReleases = !catalog.releases.length && artist.deezer && Date.now() < deadline
+        ? await readCachedLatestArtistReleases({ deezer: artist.deezer, spotify: null })
+            .catch(() => [])
+        : [];
+    const releases = catalog.releases.length ? catalog.releases : cachedReleases.map(r => r.title);
+    if (outOfBudget("anchored web search")) return [];
+    const queries = planArtistResearchQueries({
+        name: artistName,
+        releases,
+        handles: [artist.instagram, artist.tiktok, artist.x],
+    });
 
     try {
         const perQuery = await Promise.all(
-            queries.map(q => webSearch(q, { maxResults: TAVILY_RESULTS_PER_QUERY,
+            queries.map(({ query }) => webSearch(query, { maxResults: TAVILY_RESULTS_PER_QUERY,
                 ...(opts?.requireComplete ? { throwOnError: true } : {}) })),
         );
 
@@ -944,7 +941,10 @@ async function searchAndPopulateVaultInternal(
 
         // Dedupe across queries by URL; the three angles overlap heavily.
         const byUrl = new Map<string, WebSearchResult>();
-        for (const hit of [...seeded, ...perQuery.flat()]) {
+        const interleaved = Array.from({ length: TAVILY_RESULTS_PER_QUERY }, (_, rank) =>
+            perQuery.flatMap(hits => hits[rank] ? [hits[rank]] : []),
+        ).flat();
+        for (const hit of [...seeded, ...interleaved]) {
             if (!hit.url || !hit.title) continue;
             const key = normalizeUrl(hit.url);
             if (byUrl.has(key)) continue;
@@ -1100,23 +1100,13 @@ async function searchAndPopulateVaultInternal(
         // unavailable judge leaves everything `undecided` and the name check
         // below decides, exactly as before. Deleting an artist's real press
         // because Gemini had a bad day would be worse than no judge at all.
-        const spotifyId = typeof artist.spotify === "string" ? artist.spotify : "";
-        const catalog = spotifyId
-            ? await (async () => {
-                try {
-                    return await getSpotifyCatalogNames(spotifyId, await getSpotifyHeaders());
-                } catch {
-                    return { releases: [] as string[], topTracks: [] as string[] };
-                }
-            })()
-            : { releases: [] as string[], topTracks: [] as string[] };
         const identifiers = IDENTITY_ANCHOR_COLUMNS.flatMap(col => {
             const v = (artist as unknown as Record<string, unknown>)[artistRowProperty(col)];
             return typeof v === "string" && v ? [`${col}: ${v}`] : [];
         });
         if (outOfBudget("relevance judging")) return [];
         const relevance = await judgeSourceRelevance(
-            { name: artistName, catalog: [...catalog.topTracks, ...catalog.releases], identifiers },
+            { name: artistName, catalog: [...catalog.topTracks, ...releases], identifiers },
             verified.map(({ result, page }) => ({
                 url: result.url,
                 title: page.title ?? result.title,
@@ -1132,6 +1122,7 @@ async function searchAndPopulateVaultInternal(
         };
         /** Article URLs harvested from index pages, followed after the main pass. */
         const indexLinks = new Set<string>();
+        const pressAccountLeads = new Set<string>();
         /** Account URLs the search returned — candidate handles, verified below. */
         const accountCandidates: { siteName: string; id: string; url: string; title: string; description: string }[] = [];
         /** Seeded with whatever MusicBrainz gave us — curated handles are at
@@ -1240,6 +1231,14 @@ async function searchAndPopulateVaultInternal(
             // the labelmate. `lists-artist` is precisely that page, so the
             // judge's verdict is worth honouring here even though adoption is
             // otherwise independent of it.
+            if (isResearchArchiveUrl(result.url)) {
+                const verdict = relevance.get(result.url);
+                if (verdict === "about-artist" || verdict === "lists-artist") {
+                    for (const link of page.links ?? []) indexLinks.add(link);
+                }
+                dropped++;
+                continue;
+            }
             if ((page.outboundLinks?.length ?? 0) > 0 && relevance.get(result.url) !== "lists-artist") {
                 hubCandidates.push({
                     links: page.outboundLinks!,
@@ -1327,9 +1326,12 @@ async function searchAndPopulateVaultInternal(
                 continue;
             }
             // On this path the initials alone are never enough to file a page.
-            if (shortNameHandle && relevance.get(result.url) !== "about-artist") {
+            if (/^[a-z0-9]{1,3}$/i.test(artistName.trim()) && relevance.get(result.url) !== "about-artist") {
                 dropped++;
                 continue;
+            }
+            if (relevance.get(result.url) === "about-artist" && page.status === 200 && page.outboundLinks?.length) {
+                await queuePressAccountReview(artistId, artist as Record<string, unknown>, page.outboundLinks, pressAccountLeads, outOfBudget);
             }
             // Some feeds are served from ordinary-looking URLs. If what came back
             // is a document rather than a page, it is not a source either.
@@ -1607,7 +1609,7 @@ async function searchAndPopulateVaultInternal(
         // case this exists for — a directory of OTHER people yields links the
         // judge then rejects, costing three fetches and nothing else.
         const toFollow = [...indexLinks]
-            .filter(u => !existingUrls.has(stripQuery(u)) && !isSavedWebsite(u) && !isExcludedLoreDiscoveryUrl(u) && !isLoreProfileDestination(u))
+            .filter(u => !existingUrls.has(stripQuery(u)) && !isSavedWebsite(u) && !isExcludedLoreDiscoveryUrl(u) && !isLoreProfileDestination(u) && !isResearchArchiveUrl(u))
             .slice(0, MAX_INDEX_FOLLOWS);
         if (toFollow.length > 0 && !outOfBudget("index following")) {
             console.log(`[vaultWebSearch] Following ${toFollow.length} link(s) out of index page(s)`);
@@ -1617,12 +1619,12 @@ async function searchAndPopulateVaultInternal(
             }));
             const readable = followed.filter((f): f is { url: string; page: PageContent } =>
                 !!f && !isExcludedLoreDiscoveryUrl(f.page.resolvedUrl ?? "") &&
-                !isSavedWebsite(f.page.resolvedUrl ?? f.url) && !isLoreProfileDestination(f.page.resolvedUrl ?? "") && (f.page.fullText?.length ?? 0) > 0);
+                !isSavedWebsite(f.page.resolvedUrl ?? f.url) && !isLoreProfileDestination(f.page.resolvedUrl ?? "") && !isResearchArchiveUrl(f.page.resolvedUrl ?? f.url) && (f.page.fullText?.length ?? 0) > 0);
             if (readable.length > 0 && !outOfBudget("followed-page judging")) {
                 // Judged exactly like any other candidate — being reached via the
                 // artist's own tag page is a lead, never a verdict.
                 const followVerdicts = await judgeSourceRelevance(
-                    { name: artistName, catalog: [...catalog.topTracks, ...catalog.releases], identifiers },
+                    { name: artistName, catalog: [...catalog.topTracks, ...releases], identifiers },
                     readable.map(({ url, page }) => ({
                         url, title: page.title, text: page.fullText ?? page.extractedText,
                         ownDomain: isArtistOwnDomain(url, artistName),

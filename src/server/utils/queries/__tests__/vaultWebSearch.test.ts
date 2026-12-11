@@ -5,6 +5,15 @@ jest.mock('@/server/utils/activity/recordArtistActivity', () => ({ recordArtistA
 const mockVerifyPair = jest.fn(async () => false);
 jest.mock('@/server/utils/providerIdentity/hasVerifiedDeezerPair', () => ({ hasVerifiedDeezerPair: (...a) => mockVerifyPair(...a) }));
 
+const mockCachedReleases = jest.fn(async () => []);
+jest.mock("@/server/utils/musicPlatform/readCachedLatestArtistReleases", () => ({
+  readCachedLatestArtistReleases: (...a) => mockCachedReleases(...a),
+}));
+
+const mockQueueReview = jest.fn(async () => {});
+jest.mock("../queuePressAccountReview", () => ({
+  queuePressAccountReview: (...a) => mockQueueReview(...a),
+}));
 const mockWebSearch = jest.fn();
 jest.mock("@/server/utils/webSearch", () => ({
   webSearch: (...a) => mockWebSearch(...a),
@@ -79,6 +88,7 @@ describe("searchAndPopulateVault", () => {
   beforeEach(() => {
     jest.resetModules();
     mockVerifyPair.mockReset(); mockVerifyPair.mockResolvedValue(false);
+    mockQueueReview.mockClear();
     mockWebSearch.mockReset();
     mockWebSearch.mockResolvedValue([]);
     // Reset per test: a leaked MusicBrainz result feeds URLs into whatever
@@ -108,11 +118,11 @@ describe("searchAndPopulateVault", () => {
     const feature = "https://1883magazine.com/18-questions-tk-the-legend/";
     const namesake = "https://magazine.example/toronto-tk-interview";
     const acronym = "https://acronyms.thefreedictionary.com/TK";
-    const query = '"tkthelegend" music interview';
+    const query = '"tkthelegend" music artist interview podcast';
     mockGetArtist.mockResolvedValue({ id: "a1", name: "TK", instagram: "tkthelegend", tiktok: "TKtheLegend" });
     mockWebSearch.mockImplementation(async q =>
       q === query ? [hit(interview, "Hip-Hop Roundtable 2026")]
-        : q === '"TK the Legend" music interview artist feature' ? [hit(feature, "18 Questions With TK the Legend")]
+        : q === '"TK the Legend" music review' ? [hit(feature, "18 Questions With TK the Legend")]
         : [hit(namesake, "TK Interview"), hit(acronym, "What does TK stand for?")]);
     const text = "TK The Legend makes alternative R&B and is building out DARKSIDE. ".repeat(20);
     mockFetchPage.mockImplementation(async url => ({ ...goodPage, title: "Hip-Hop Roundtable 2026",
@@ -123,9 +133,43 @@ describe("searchAndPopulateVault", () => {
     await searchAndPopulateVault("a1");
     expect(mockWebSearch).toHaveBeenCalledWith(query, expect.anything());
     expect(mockWebSearch).toHaveBeenCalledTimes(5);
-    expect(mockWebSearch).toHaveBeenCalledWith('"TK the Legend" production credits', expect.anything());
+    expect(mockWebSearch).toHaveBeenCalledWith('"TK the Legend" discogs credits', expect.anything());
     expect(mockWebSearch.mock.calls.every(([q]) => /^"(tkthelegend|TK the Legend)" /.test(q))).toBe(true);
     expect(mockInsert.mock.calls.map(([row]) => row.url)).toEqual([interview, feature]);
+  });
+
+  it("uses a saved Cherele release in the editor search and queues the original interview", async () => {
+    const interview = "https://lasentinel.net/from-nostalgia-is-dead-to-tale-of-an-underdog-cherele-looks-back-without-going-back.html";
+    mockGetArtist.mockResolvedValue({ id: "a1", name: "Cherele", deezer: "8567018" });
+    mockCachedReleases.mockResolvedValueOnce([{ title: "TALE OF AN UNDERDOG" }]);
+    const query = '"Cherele" "TALE OF AN UNDERDOG" interview feature';
+    mockWebSearch.mockImplementation(async q => q === query ? [hit(interview, "Cherele Looks Back")] : []);
+    mockFetchPage.mockResolvedValue({ ...goodPage, fullText: "Cherele discusses her new album. ".repeat(25) });
+    mockJudge.mockResolvedValue(new Map([[interview, "about-artist"]]));
+    const { searchAndPopulateVault } = await import("../vaultWebSearch");
+    await searchAndPopulateVault("a1");
+    expect(mockWebSearch).toHaveBeenCalledWith(query, expect.anything());
+    expect(mockInsert.mock.calls.map(([row]) => [row.url, row.status])).toEqual([[interview, "pending"]]);
+  });
+
+  it("sends a press lead to link review while keeping the original article in Lore", async () => {
+    const press = "https://csquared.info/cherele-releases-new-single-radical-via-randy-ojeda-esq/";
+    const archive = "https://bodegasync.com/tag/cherele";
+    const artist = { id: "a1", name: "Cherele", spotify: "65m7kUrxeVHpe2Q3HE4Law" };
+    const outboundLinks = [
+      "https://open.spotify.com/artist/65m7kUrxeVHpe2Q3HE4Law",
+      "https://instagram.com/chereleworld",
+    ];
+    mockGetArtist.mockResolvedValue(artist);
+    mockWebSearch.mockResolvedValue([hit(archive, "Cherele tag"), hit(press, "Cherele on Radical")]);
+    mockFetchPage.mockResolvedValue({ ...goodPage, outboundLinks, fullText: "Cherele discusses Radical. ".repeat(25) });
+    mockJudge.mockResolvedValue(new Map([[archive, "about-artist"], [press, "about-artist"]]));
+    const { searchAndPopulateVault } = await import("../vaultWebSearch");
+    await searchAndPopulateVault("a1");
+    expect(mockQueueReview).toHaveBeenCalledTimes(1);
+    expect(mockQueueReview).toHaveBeenCalledWith("a1", artist, outboundLinks, expect.any(Set), expect.any(Function));
+    expect(mockInsert.mock.calls.map(([row]) => [row.url, row.status])).toEqual([[press, "pending"]]);
+    expect(mockSetLink).not.toHaveBeenCalled();
   });
 
   it("does not re-file a saved website or its redirect, but keeps a page on that site", async () => {
