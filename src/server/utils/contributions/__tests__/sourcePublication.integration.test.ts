@@ -31,7 +31,7 @@ beforeAll(async () => {
     create table artist_research_jobs(id uuid);
     create table artist_activity_events(id uuid primary key default gen_random_uuid(),artist_id uuid,action text,actor_user_id uuid,actor_kind text,trigger text,source_id uuid,parent_activity_id uuid,created_at timestamptz default now());
   `);
-  await client.exec(readFileSync('drizzle/0060_source_publication.sql','utf8').replaceAll('--> statement-breakpoint',''));
+  await client.exec(readFileSync('src/server/db/__tests__/fixtures/sql/0060_source_publication.sql','utf8').replaceAll('--> statement-breakpoint',''));
 });
 afterAll(() => client.close());
 beforeEach(async () => {

@@ -638,7 +638,7 @@ export const artistSocialPosts = pgTable("artist_social_posts", {
 ]);
 
 // Long research work that outlives the request that asked for it. See
-// drizzle/0021 for why status and cursor exist rather than "are there rows yet".
+// drizzle/0021 (in Git history) for why status and cursor exist rather than "are there rows yet".
 export const artistResearchJobs = pgTable("artist_research_jobs", {
     activityId: uuid("activity_id").references(() => artistActivityEvents.id, { onDelete: "set null" }),
 	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),

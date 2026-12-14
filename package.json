@@ -21,11 +21,7 @@
     "type-check": "tsc --noEmit",
     "ci": "npm run type-check && npm run lint && npm run test:ci && npm run build",
     "onboarding": "bash scripts/onboarding-scenario.sh",
-    "ingest-social": "bash scripts/ingest-social.sh",
-    "db:generate": "drizzle-kit generate",
-    "db:push": "drizzle-kit push",
-    "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "ingest-social": "bash scripts/ingest-social.sh"
   },
   "dependencies": {
     "@ai-sdk/google": "4.0.69",
@@ -94,7 +90,6 @@
     "@typescript-eslint/eslint-plugin": "^8.46.1",
     "@typescript-eslint/parser": "^8.46.1",
     "braintrust": "3.33.0",
-    "drizzle-kit": "^0.31.5",
     "eslint": "^9.38.0",
     "eslint-config-next": "15.5.6",
     "identity-obj-proxy": "^3.0.0",
@@ -114,12 +109,6 @@
     "@wallet-standard/app": "1.1.0",
     "@wallet-standard/base": "1.1.0",
     "@wallet-standard/features": "1.1.0",
-    "@esbuild-kit/core-utils": {
-      "esbuild": "^0.25.5"
-    },
-    "esbuild": "^0.25.5",
-    "drizzle-kit": {
-      "esbuild": "^0.25.5"
-    }
+    "esbuild": "^0.25.5"
   }
 }
