@@ -202,7 +202,7 @@ function LatestRefreshStatus({ artistId }: { artistId: string }) {
               posts_imported: "Posts checked",
               older_posts_found: "Older posts recovered",
               no_new_posts: "No new posts",
-              instagram_unavailable: "Couldn’t read posts — saved posts kept",
+              instagram_unavailable: "Couldn’t read posts. Check the Instagram link.",
               verifying_empty_window: "Verifying empty date range…",
             }[result.detail] : undefined;
             const label = detailLabel ?? (
