@@ -9,6 +9,7 @@ const mockToast = jest.fn();
 const mockRequestLogin = jest.fn();
 jest.mock('@/app/_components/nav/components/requestLogin', () => ({ requestLogin: (trigger: string) => mockRequestLogin(trigger) }));
 jest.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mockToast }) }));
+jest.mock('../ApiKeys', () => ({ __esModule: true, default: () => <p>api keys section</p> }));
 
 const writeText = jest.fn();
 let client: QueryClient;
@@ -73,4 +74,13 @@ it('shows an error with a retry when Privy returns no token', async () => {
   mockGetAccessToken.mockResolvedValue('token-3');
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   await waitFor(() => expect(screen.getByText('token-3')).toBeInTheDocument());
+});
+
+it('shows the API keys section below the token, only when signed in', async () => {
+  mount();
+  expect(await screen.findByText('api keys section')).toBeInTheDocument();
+  mockPrivy = { ready: true, authenticated: false };
+  client.clear();
+  mount();
+  expect(screen.getAllByText('api keys section')).toHaveLength(1);
 });
