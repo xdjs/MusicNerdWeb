@@ -129,7 +129,9 @@ checkpoint cooldown. This is a bounded feed check, not full-history coverage.
 
 The editor's existing View details panel receives an allowlisted outcome code:
 posts checked, older posts recovered, no new posts, verifying an empty date range,
-or unreadable posts with saved posts retained. Raw errors, run identifiers and
+or unreadable posts. For an unreadable result, the editor asks the user to check the
+Instagram link without claiming saved posts exist. Any previously saved posts remain
+untouched. Raw errors, run identifiers and
 original cutoff diagnostics stay private in the job. No new endpoint, migration,
 Lore rebuild, or public-page scrape is introduced.
 
