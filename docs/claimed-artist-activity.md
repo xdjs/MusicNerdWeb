@@ -52,11 +52,6 @@ from the staging add-link modal; disposable database fixtures supply write evide
 
 ### Local concurrency reproduction
 
-`scripts/verify-self-edits-local.ts` provisions a **fresh, disposable** localhost
-Postgres database named `self_edit1134` and invokes twelve simultaneous identical
-writes through the real service as `mnweb`, then overlaps a self-edit with a
-claim revocation transaction to check the lock order. Run with
-`SELF_EDIT_LOCAL_OWNER_URL=postgres://<local-owner>@127.0.0.1:<port>/self_edit1134`
-and the documented stub build variables using `npx tsx scripts/verify-self-edits-local.ts`.
-It refuses remote hosts and other database names. Use a disposable cluster: the
-script creates fixture roles/schema and leaves fixtures for local browser checks.
+The local script for this check (`scripts/verify-self-edits-local.ts`) replayed `drizzle/` and was
+removed with it in #1756. It ran twelve simultaneous identical writes as `mnweb`, then overlapped a
+self-edit with a claim revocation to check the lock order. It's in Git history.
