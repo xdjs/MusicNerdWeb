@@ -18,7 +18,7 @@ engineering state and working rules live in [MEMORY.md](../../MEMORY.md) and
 - The stories endpoints stay open for now. Caps go where we pay, and API keys (free to get) will be required on every endpoint so callers can be identified. — Pete agreed to Sweetman's proposal.
 - Music Nerd TV is not talked about publicly until Spotify works through the app remote route. — Pete, with Sweetman's support.
 
-## 2026-12-01 · [CY and Sweetman 1:1 transcript](transcripts/2026-12-01-1on1-6599a782bd1f.md)
+## 2026-12-01 · CY and Sweetman 1:1 (private notes)
 
 - Money paid to artists by fans becomes a metric the team tracks, with a financial impact dashboard going into 2027. What it measures is still open. — CY.
 - The recurring In Process meetings are cancelled. Music Nerd and In Process are discussed together from now on. — CY agreed with Sweetman.
