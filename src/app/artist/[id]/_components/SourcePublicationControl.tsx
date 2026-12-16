@@ -2,13 +2,12 @@
 
 import { useContext, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { getAccessToken } from '@privy-io/react-auth';
 import { EditModeContext } from '@/app/_components/EditModeContext';
-import { setSourcePublicationAction } from '@/app/actions/setSourcePublicationAction';
+import { setLoreSourcePublication, type LoreSourcePublication } from '@/lib/source/setLoreSourcePublication';
 import { Button } from '@/components/ui/button';
 import type { ArtistVaultSource } from '@/server/db/DbTypes';
 
-/** Shown only to administrators; the server independently authorizes every decision. */
+/** Shown only to administrators; MusicNerdAPI independently authorizes every decision. */
 export default function SourcePublicationControl({ source }: { source: ArtistVaultSource }) {
   const { editingBlocked } = useContext(EditModeContext);
   const queryClient = useQueryClient();
@@ -21,8 +20,7 @@ export default function SourcePublicationControl({ source }: { source: ArtistVau
     setSaving(true);
     setMessage('');
     try {
-      const token = await getAccessToken().catch(() => null);
-      const result = await setSourcePublicationAction({ sourceId: source.id, publication, expectedUpdatedAt: source.updatedAt ?? null }, token);
+      const result = await setLoreSourcePublication(source.artistId, source.id, { publication: publication as LoreSourcePublication, expectedUpdatedAt: source.updatedAt ?? null });
       setMessage(result.success ? 'Publication decision saved.' : result.error ?? 'Could not save. Reload and try again.');
       if (result.success) void queryClient.invalidateQueries({ queryKey: ['artistEditor', source.artistId] });
     } catch { setMessage('Could not confirm the decision. Reload before trying again.'); }
