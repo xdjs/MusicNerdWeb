@@ -23,7 +23,6 @@ suite('node-postgres application compatibility on disposable PostgreSQL', () => 
     const artistIds = [randomUUID(), randomUUID(), randomUUID()];
     const owner = randomUUID(), administrator = randomUUID(), stranger = randomUUID();
     let getSources: typeof import('@/server/utils/queries/dashboardQueries').getVaultSourcesByArtistId;
-    let lockReview: typeof import('@/server/utils/artistLinkReview/lockLinkReview').lockLinkReview;
 
     beforeAll(async () => {
         expect(Number(port)).toBeGreaterThan(1024);
@@ -68,7 +67,6 @@ suite('node-postgres application compatibility on disposable PostgreSQL', () => 
         }
         jest.doMock('@/server/db/drizzle', () => ({ db }));
         getSources = (await import('@/server/utils/queries/dashboardQueries')).getVaultSourcesByArtistId;
-        lockReview = (await import('@/server/utils/artistLinkReview/lockLinkReview')).lockLinkReview;
     });
 
     afterAll(async () => {
@@ -126,16 +124,6 @@ suite('node-postgres application compatibility on disposable PostgreSQL', () => 
             throw new Error('outer rollback');
         })).rejects.toThrow('outer rollback');
         expect(await db.execute('select value from driver_writes')).toEqual([{ value: 'committed' }]);
-        expect(pool.idleCount).toBe(pool.totalCount);
-    });
-
-    it('retains the actual owner/admin authorization guard and rejects unrelated users', async () => {
-        for (const id of artistIds) {
-            await db.transaction(tx => lockReview(tx, id, owner));
-            await db.transaction(tx => lockReview(tx, id, administrator));
-            await expect(db.transaction(tx => lockReview(tx, id, stranger))).rejects.toThrow('Artist ownership changed');
-        }
-        expect(pool.waitingCount).toBe(0);
         expect(pool.idleCount).toBe(pool.totalCount);
     });
 

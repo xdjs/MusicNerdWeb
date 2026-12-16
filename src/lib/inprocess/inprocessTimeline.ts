@@ -2,7 +2,7 @@
  * In Process timeline: the shared types and labels. Pure helpers each live in
  * their own file (extractInProcessAddress, inProcessProfileUrl, fetchableUrl,
  * momentKind, momentUrl, normalizeMoment); the fetch is in
- * server/utils/fetchArtistTimeline.ts.
+ * server/utils/fetchCachedArtistTimeline.ts.
  *
  * Tracking issue: xdjs/MusicNerdWeb#1228. Design record:
  * docs/rnd/design/2026-09-10-timeline-section/.
