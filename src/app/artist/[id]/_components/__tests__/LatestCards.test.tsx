@@ -4,7 +4,10 @@ const mockTrackEvent = jest.fn();
 beforeEach(() => { Element.prototype.scrollIntoView = jest.fn(); });
 jest.mock('@/lib/analytics/trackEvent', () => ({ trackEvent: (...args: unknown[]) => mockTrackEvent(...args) }));
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fetchArtistLatest } from '@/lib/latest/fetchArtistLatest';
 import LatestCards from '../LatestCards';
+import LatestSection from '../LatestSection';
 import type { ArtistLatestItem } from '@/lib/artist/artistLatest';
 
 const release: ArtistLatestItem = { id: 'release:1', kind: 'release', title: 'New record', text: 'Single by Test Artist', date: '2026-08', imageUrl: 'https://cdn.example.com/cover.jpg', imageCaption: 'New record artwork', sourceUrl: 'https://www.deezer.com/album/123', sourceLabel: 'Listen on Deezer' };
@@ -245,19 +248,20 @@ it('opens a flat release picker with logos and no dropdown or artist-only destin
     expect(within(detail).getAllByRole('link')).toHaveLength(2);
 });
 
-jest.mock('@/server/utils/queries/artistLatestQueries', () => ({ getArtistLatest: jest.fn() }));
+jest.mock('@/lib/latest/fetchArtistLatest', () => ({ fetchArtistLatest: jest.fn() }));
+const mockLatest = (items: ArtistLatestItem[], failedSources: string[] = []) => jest.mocked(fetchArtistLatest).mockResolvedValue({ items, failedSources });
+const withQueries = () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
+    return function Queries({ children }: { children: React.ReactNode }) { return <QueryClientProvider client={client}>{children}</QueryClientProvider>; };
+};
 
-it('carries catalog and approved-source release links through the server section into the actual dialog', async () => {
-    const { getArtistLatest } = await import('@/server/utils/queries/artistLatestQueries');
-    const { default: LatestSection } = await import('../LatestSection');
+it('carries catalog and approved-source release links through the section into the actual dialog', async () => {
     const spotify = { siteName: 'spotify', label: 'Spotify', href: 'https://open.spotify.com/album/2up3OPMp9Tb4dAKM2erWXQ', iconSrc: '/siteIcons/spotify_icon.svg' };
-    jest.mocked(getArtistLatest).mockResolvedValue({ items: [{ ...release, listeningLinks: [spotify] }], unavailable: false });
+    mockLatest([{ ...release, listeningLinks: [spotify] }]);
     const appleUrl = 'https://music.apple.com/us/album/new-record/123';
-    render(await LatestSection({
-        artist: { id: 'artist-1', name: 'Test Artist' } as import('@/server/db/DbTypes').Artist,
-        imageUrl: '', sources: [{ title: 'New record by Test Artist', url: appleUrl }], listenLinks: [],
-    }));
-    fireEvent.click(screen.getByRole('button', { name: 'Read New record' }));
+    render(<LatestSection artistId="artist-1" artistName="Test Artist" imageUrl="" sources={[{ title: 'New record by Test Artist', url: appleUrl }]} />, { wrapper: withQueries() });
+    expect(screen.getByRole('status')).toHaveTextContent('Loading updates…');
+    fireEvent.click(await screen.findByRole('button', { name: 'Read New record' }));
     expect(screen.getByRole('link', { name: 'Listen on Apple Music' })).toHaveAttribute('href', appleUrl);
     expect(screen.getByRole('link', { name: 'Listen on Spotify' })).toHaveAttribute('href', spotify.href);
     expect(screen.getByRole('link', { name: 'Listen on Deezer' })).toHaveAttribute('href', release.sourceUrl);
@@ -291,28 +295,24 @@ it('falls back to All when the selected filter no longer exists after navigating
 });
 
 it('remounts the cards for a different artist so an open dialog does not carry over on client navigation', async () => {
-    const { getArtistLatest } = await import('@/server/utils/queries/artistLatestQueries');
-    const { default: LatestSection } = await import('../LatestSection');
-    type Artist = import('@/server/db/DbTypes').Artist;
-    jest.mocked(getArtistLatest).mockResolvedValue({ items: [answer, moment], unavailable: false });
-    const first = await LatestSection({ artist: { id: 'artist-1', name: 'Test Artist' } as Artist, imageUrl: '' });
-    const { rerender } = render(first);
-    fireEvent.click(screen.getByRole('button', { name: `Read ${moment.title}` }));
+    mockLatest([answer, moment]);
+    const { rerender } = render(<LatestSection artistId="artist-1" artistName="Test Artist" imageUrl="" />, { wrapper: withQueries() });
+    fireEvent.click(await screen.findByRole('button', { name: `Read ${moment.title}` }));
     expect(screen.getByRole('dialog')).toHaveTextContent(moment.title);
     // Client navigation to another artist: the page renders the same section with that artist's items.
-    jest.mocked(getArtistLatest).mockResolvedValue({ items: [release], unavailable: false });
-    rerender(await LatestSection({ artist: { id: 'artist-2', name: 'Other Artist' } as Artist, imageUrl: '' }));
+    mockLatest([release]);
+    rerender(<LatestSection artistId="artist-2" artistName="Other Artist" imageUrl="" />);
+    expect(await screen.findByRole('button', { name: 'Read New record' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Filter artist updates' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Read New record' })).toBeInTheDocument();
 });
 
 it('shows every category without nested filters in the actual artist Latest section', async () => {
-    const { getArtistLatest } = await import('@/server/utils/queries/artistLatestQueries');
-    const { default: LatestSection } = await import('../LatestSection');
     const post: ArtistLatestItem = { ...moment, id: 'post:1', kind: 'instagram', title: 'Studio photo', momentKind: undefined };
-    jest.mocked(getArtistLatest).mockResolvedValue({ items: [answer, release, moment, post], unavailable: false });
-    render(await LatestSection({ artist: { id: 'artist-1', name: 'Test Artist' } as import('@/server/db/DbTypes').Artist, imageUrl: '' }));
+    mockLatest([answer, release, moment, post]);
+    render(<LatestSection artistId="artist-1" artistName="Test Artist" imageUrl="" />, { wrapper: withQueries() });
+    expect(await screen.findAllByRole('article')).toHaveLength(4);
     expect(screen.queryByRole('group', { name: 'Filter artist updates' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('article')).toHaveLength(4);
     for (const item of [answer, release, moment, post]) {
@@ -354,4 +354,17 @@ it('fades only carousel edges with more content and clears fades at either end',
 it('identifies a failed provider without labeling the whole feed broken', () => {
   render(<LatestCards items={[release]} artistName="Artist" artistImage="/test.png" unavailable unavailableSources={['Spotify']} />);
   expect(screen.getByRole('status')).toHaveTextContent('Spotify updates couldn’t load. Showing what’s available.');
+});
+
+it('says which sources failed and still shows saved cards', async () => {
+    mockLatest([release], ['Spotify']);
+    render(<LatestSection artistId="artist-1" artistName="Test Artist" imageUrl="" />, { wrapper: withQueries() });
+    expect(await screen.findByText('Spotify updates couldn’t load. Showing what’s available.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Read New record' })).toBeInTheDocument();
+});
+
+it('says Latest couldn’t load when the request keeps failing', async () => {
+    jest.mocked(fetchArtistLatest).mockRejectedValue(new Error('down'));
+    render(<LatestSection artistId="artist-1" artistName="Test Artist" imageUrl="" />, { wrapper: withQueries() });
+    expect(await screen.findByText('Latest updates couldn’t load right now. Please try again later.')).toBeInTheDocument();
 });

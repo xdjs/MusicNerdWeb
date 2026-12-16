@@ -1,5 +1,11 @@
 # Artist Latest
 
+## Loaded in the browser — December 16, 2026 (#1628)
+
+The artist page no longer reads Latest while it is built. `LatestSection` is a client component: `useArtistLatest` calls MusicNerdAPI's public `GET /api/artist/{id}/latest` after the page loads, and the section says "Loading updates…" until it answers. Web contacts no music provider and reads no database for Latest.
+
+MusicNerdAPI saves releases and moments in the background for artists that have none yet, then checks them again every 7 days. It also returns the source behind each published answer. A source that has not been checked yet shows no warning; one whose last check failed does. The compatibility behaviour described below (the live lookup for `missing` snapshots, the cached catalog for a first failed one, and the Web catalog budget) is deleted.
+
 ## Shared stored Latest — October 9, 2026 (#1424, #1472)
 
 Web#1473 and MusicNerdAPI#31 replace the provider read path described in the historical notes below. Web `getArtistLatest` calls the public API `GET /api/artist/{id}/latest`. The API reads eligible stored Instagram posts, published responses and `artist_latest_provider_snapshots`. The API performs no provider fetches, model calls or writes on ordinary reads. Web enriches already-public answer cards with their existing original links and temporarily retains the missing-snapshot compatibility behavior below.
@@ -8,13 +14,13 @@ Known connected Spotify/Deezer catalogs and InProcess timelines are collected in
 
 Migration 0045 adds server-only snapshot storage (RLS, SELECT/INSERT/UPDATE for mnweb, no direct public grants). Release order: migration, API deployment, bounded connected-provider bootstrap, then Web deployment. Existing artists need a staged bootstrap; the compatibility reader below prevents their existing release and moment cards disappearing before those snapshots exist. This follow-up remains under preview verification until its PR records production promotion.
 
-### Temporary missing-snapshot compatibility — October 10, 2026
+### Temporary missing-snapshot compatibility — October 10, 2026 (removed December 16, 2026)
 
 Production has 39,638 artists with a nonempty supported provider connection; 11 have approved claims. A small fixture bootstrap cannot establish full-corpus coverage. When a valid API response explicitly marks a currently connected provider `missing`, Web uses the existing bounded cached catalog/timeline helper for only that provider. Release cards are merged by exact normalized title, original date and release type, retain both listening links, and remain capped at three. Shared cards keep priority. No jobs, model calls, Apify scrapes or database writes are introduced.
 
 There is no fallback for checked-empty, stale existing or disconnected snapshots, missing coverage entries, malformed responses, or API errors. Original coverage and `unavailable` remain unchanged: compatibility display does not pretend the shared API has those originals. These display-only cards are not supplied to public Ask as retained research evidence. The normal compatibility fetch ends independently for each provider once its snapshot exists; the first-failed catalog exception below can still read an existing Web cache. During this transition a cold Web cache for a `missing` snapshot may still contact a catalog or timeline provider; the API's stored-read contract remains unchanged.
 
-### First failed catalog snapshot — #1424 preview change
+### First failed catalog snapshot — #1424 preview change (removed December 16, 2026)
 
 When a currently connected Spotify or Deezer snapshot is explicitly `failed` with
 `checkedAt: null`, Web may retain releases from that account's existing catalog cache.
@@ -188,7 +194,7 @@ staging/release review flow. No database migration or bucket/policy change is re
 
 ## Data path and boundaries
 
-`artist/[id]/page.tsx` → Suspense `LatestSection` → `getArtistLatest` →
+`artist/[id]/page.tsx` → client `LatestSection` → `useArtistLatest` → `GET /api/artist/{id}/latest` →
 independent social/interview/catalog/In Process reads → normalized view data → interactive `LatestCards`.
 
 | Card | Data and time | Image and link |
