@@ -40,7 +40,6 @@ function analyzeCoverage() {
         filePath.includes('.config.') ||
         filePath.includes('__tests__') ||
         filePath.includes('__mocks__') ||
-        filePath.includes('drizzle/') ||
         filePath.includes('/schema.') ||
         filePath.includes('DbTypes.') ||
         filePath.includes('globals.css') ||

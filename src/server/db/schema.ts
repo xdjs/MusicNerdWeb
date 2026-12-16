@@ -638,7 +638,7 @@ export const artistSocialPosts = pgTable("artist_social_posts", {
 ]);
 
 // Long research work that outlives the request that asked for it. See
-// drizzle/0021 for why status and cursor exist rather than "are there rows yet".
+// drizzle/0021 (in Git history) for why status and cursor exist rather than "are there rows yet".
 export const artistResearchJobs = pgTable("artist_research_jobs", {
     activityId: uuid("activity_id").references(() => artistActivityEvents.id, { onDelete: "set null" }),
 	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
@@ -659,7 +659,7 @@ export const artistResearchJobs = pgTable("artist_research_jobs", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
 }, (table) => [
-	check("artist_research_jobs_kind_check", sql`${table.kind} in ('social_ingest', 'caption_extract', 'lore_refresh', 'source_search', 'latest_refresh', 'source_extract', 'question_research', 'spotify_match', 'interview_prepare', 'catalog_match', 'unit_sync')`),
+	check("artist_research_jobs_kind_check", sql`${table.kind} in ('social_ingest', 'caption_extract', 'lore_refresh', 'source_search', 'latest_refresh', 'source_extract', 'question_research', 'spotify_match', 'interview_prepare', 'catalog_match', 'unit_sync', 'stories_generate')`),
 	check("artist_research_jobs_status_check", sql`${table.status} in ('pending','running','done','failed') or (${table.status} = 'queued' and ${table.kind} = 'source_extract' and coalesce(${table.state}->>'version','') = '2' and coalesce(${table.state}->>'autoSourceId','') <> '')`),
 	uniqueIndex("artist_research_jobs_one_live").on(table.artistId, table.kind).where(sql`${table.status} in ('pending', 'running')`),
 	uniqueIndex("artist_research_jobs_auto_source_live").on(table.artistId, sql`(${table.state}->>'autoSourceId')`)
@@ -677,6 +677,64 @@ export const artistResearchJobs = pgTable("artist_research_jobs", {
 	pgPolicy("mnweb_insert_artist_research_jobs", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
 	pgPolicy("mnweb_update_artist_research_jobs", { as: "permissive", for: "update", to: ["mnweb"], using: sql`true`, withCheck: sql`true` }),
 	pgPolicy("mnweb_delete_artist_research_jobs", { as: "permissive", for: "delete", to: ["mnweb"], using: sql`true` }),
+]);
+
+// Stories (#1724), ported from Music Nerd TV's nuggets: an artist's, or one of their
+// albums' or tracks'. One table, named stories (Sweetman, 2026-12-10; was artist_stories): an album or track story carries
+// its title and key (the title trimmed and lowercased); Music Nerd has no album or track
+// catalog. Stories are only ever added; reads order them newest first by created_at,
+// then by kind.
+export const stories = pgTable("stories", {
+	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
+	artistId: uuid("artist_id").notNull().references(() => artists.id, { onDelete: "cascade" }),
+	/** The album's title as the client sent it: on an album story, and on a track story when the client said. */
+	albumTitle: text("album_title"),
+	/** The album title, trimmed and lowercased: what album reads look up. */
+	albumKey: text("album_key"),
+	/** The track's title as the client sent it: on a track story. */
+	trackTitle: text("track_title"),
+	/** The track title, trimmed and lowercased: what track reads look up. */
+	trackKey: text("track_key"),
+	/** 'artist' | 'album' | 'track' (about the subject), 'discovery' or 'support' (support is
+	 *  always last). The cta is "Play" on a discovery story and the support link on a support story. */
+	kind: text().notNull(),
+	headline: text().notNull(),
+	text: text().notNull(),
+	sourceUrl: text("source_url"),
+	sourceTitle: text("source_title"),
+	imageUrl: text("image_url"),
+	ctaLabel: text("cta_label"),
+	ctaUrl: text("cta_url"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`(now() AT TIME ZONE 'utc'::text)`).notNull(),
+}, (table) => [
+	index("stories_artist_track_album").using("btree", table.artistId.asc().nullsLast().op("uuid_ops"), table.trackKey.asc().nullsLast().op("text_ops"), table.albumKey.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
+	check("stories_kind_check", sql`${table.kind} in ('artist', 'album', 'track', 'discovery', 'support')`),
+	// A track's or album's list has Music Nerd TV's shape (artist, track or album, discovery), so an
+	// artist story may carry a track or album key; a track or album story needs its own.
+	check("stories_level_check", sql`(${table.kind} <> 'track' or ${table.trackKey} is not null) and (${table.kind} <> 'album' or (${table.albumKey} is not null and ${table.trackKey} is null))`),
+	check("stories_source_check", sql`${table.kind} = 'support' or (${table.sourceUrl} is not null and ${table.sourceTitle} is not null)`),
+	check("stories_cta_check", sql`${table.kind} <> 'support' or (${table.ctaLabel} is not null and ${table.ctaUrl} is not null)`),
+	pgPolicy("mnweb_select_stories", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
+	pgPolicy("mnweb_insert_stories", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
+	pgPolicy("mnweb_update_stories", { as: "permissive", for: "update", to: ["mnweb"], using: sql`true`, withCheck: sql`true` }),
+	pgPolicy("mnweb_delete_stories", { as: "permissive", for: "delete", to: ["mnweb"], using: sql`true` }),
+]);
+
+// One row per MusicNerdAPI request (xdjs/MusicNerdWeb#1724): which endpoint was
+// called and by whom, so we can see what is used and by which users. user_id is
+// null for anonymous calls. Written by MusicNerdAPI's proxy; nothing reads it in
+// the app.
+export const apiRequests = pgTable("api_requests", {
+	id: uuid().default(sql`uuid_generate_v4()`).primaryKey().notNull(),
+	method: text().notNull(),
+	path: text().notNull(),
+	userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`now()`).notNull(),
+}, (table) => [
+	index("api_requests_created_at").on(table.createdAt),
+	index("api_requests_user_id").on(table.userId),
+	pgPolicy("mnweb_select_api_requests", { as: "permissive", for: "select", to: ["mnweb"], using: sql`true` }),
+	pgPolicy("mnweb_insert_api_requests", { as: "permissive", for: "insert", to: ["mnweb"], withCheck: sql`true` }),
 ]);
 
 // Public Ask About results are private to the server database role until the

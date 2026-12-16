@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Search, ArrowUpRight } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { searchArtistsPath } from '@/lib/search/searchArtistsPath';
 import { musicNerdApiUrl } from '@/lib/musicNerdApi/musicNerdApiUrl';
 
 type Result = { id: string; name: string; imageUrl?: string | null; isExternalOnly?: boolean };
@@ -21,11 +22,11 @@ export default function ShareLinkDialog({ open, onOpenChange, title = "Share a l
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(musicNerdApiUrl('/api/searchArtists'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: query.trim() }), credentials: 'omit', signal: controller.signal });
+        const response = await fetch(musicNerdApiUrl(searchArtistsPath(query.trim())), { credentials: 'omit', signal: controller.signal });
         if (!response.ok) throw new Error('Search failed');
-        const data = await response.json() as { results: Result[] };
+        const data = await response.json() as { artists: Result[] };
         if (controller.signal.aborted) return;
-        setResults(data.results.filter(artist => artist.id && !artist.isExternalOnly));
+        setResults(data.artists.filter(artist => artist.id && !artist.isExternalOnly));
         setStatus('ready');
       } catch {
         if (!controller.signal.aborted) setStatus('error');

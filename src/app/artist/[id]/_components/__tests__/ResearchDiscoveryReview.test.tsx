@@ -95,3 +95,21 @@ it("keeps a changed-revision conflict visible and does not claim approval", asyn
   await screen.findByText(/changed.*reload/i);
   expect(screen.getByText(candidate.title)).toBeInTheDocument();
 });
+
+it("hides profiles proposed as Lore but keeps a matching Links candidate and the interview", async () => {
+  const channel = "https://www.youtube.com/@example-band";
+  const candidates = [
+    { ...candidate, title: "Channel misfiled as Lore", url: channel },
+    { ...candidate, id: evidenceId, title: "Channel for Links", url: channel, destination: "link" },
+    { ...candidate, id: "33333333-3333-4333-8333-333333333333", title: "Tim Quirk interview", url: "https://www.youtube.com/watch?v=xfq8ThiVA3k" },
+  ];
+  global.fetch = jest.fn(async () => ({
+    ok: true, status: 200,
+    json: async () => ({ status: "ok", candidates, nextCursor: null }),
+  }) as Response);
+  render(<ResearchDiscoveryReview artistId={id} />);
+  expect(await screen.findByRole("link", { name: "Tim Quirk interview" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Channel for Links" })).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Channel misfiled as Lore" })).not.toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledTimes(1);
+});

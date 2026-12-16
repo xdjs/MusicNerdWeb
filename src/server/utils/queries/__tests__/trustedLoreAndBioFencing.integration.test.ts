@@ -51,7 +51,7 @@ beforeAll(async () => {
     }
     await client.exec('CREATE TABLE retained_versions(source_id uuid REFERENCES artist_vault_sources(id) ON DELETE CASCADE, body text)');
     await client.exec('CREATE SCHEMA mn_private; CREATE TABLE mn_private.artist_bio_provenance(artist_id uuid PRIMARY KEY,provenance jsonb); CREATE TABLE mn_private.artist_bio_version_provenance(version_id uuid PRIMARY KEY,provenance jsonb)');
-    await client.exec(readFileSync('drizzle/0065_about_writer_fence.sql', 'utf8'));
+    await client.exec(readFileSync('src/server/db/__tests__/fixtures/sql/0065_about_writer_fence.sql', 'utf8'));
     if (nativeAdmin) {
         await client.exec("GRANT USAGE ON SCHEMA public,mn_private TO mnweb; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public,mn_private TO mnweb");
         expect((await nativeRuntime`select current_user as role`)[0].role).toBe('mnweb');

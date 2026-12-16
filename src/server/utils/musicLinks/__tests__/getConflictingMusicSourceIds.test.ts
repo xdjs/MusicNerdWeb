@@ -26,7 +26,7 @@ beforeAll(async () => {
     CREATE POLICY app_read ON artist_id_mappings TO mnweb USING (true);
     CREATE POLICY app_read ON artist_mapping_exclusions TO mnweb USING (true);
     GRANT SELECT ON artist_id_mappings,artist_mapping_exclusions TO mnweb;`);
-  await pg.exec(readFileSync(path.join(process.cwd(),'drizzle/0036_music_destination_owner_indexes.sql'),'utf8'));
+  await pg.exec(readFileSync(path.join(process.cwd(),'src/server/db/__tests__/fixtures/sql/0036_music_destination_owner_indexes.sql'),'utf8'));
 });
 beforeEach(async () => {await pg.exec('RESET ROLE; TRUNCATE artists,artist_id_mappings,artist_mapping_exclusions');});
 afterAll(async () => {await pg.close();});

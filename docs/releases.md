@@ -18,9 +18,9 @@ Feature branches retain Vercel Preview deployments. A merge is not production ap
    that alias points to the recorded deployment. A staging smoke failure blocks production.
 3. `production-release` waits for approval from any one of Carl (`clt`), Pete (`p3t3rango`)
    or Sweetman (`sweetmantech`) in the protected GitHub Environment. Review the
-   staging record and feature-specific evidence. **Before approving, confirm any required
-   database migrations were manually applied and verified as `mnweb` in production.**
-   The pipeline never executes DDL or migration commands.
+   staging record and feature-specific evidence. This job runs no DDL: a schema change ships
+   by merging its [MusicNerdDatabase](https://github.com/xdjs/MusicNerdDatabase) PR, which
+   applies it to production and staging, before the Web PR that needs it merges.
 4. After approval, recheck the recorded staging deployment and current main SHA. Vercel builds
    a new candidate with **production** configuration from that same SHA. Automatic production
    domain assignment must remain disabled; the script refuses to build if it is enabled.

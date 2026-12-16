@@ -12,7 +12,7 @@ it('adds nullable lineage without changing legacy data and preserves distinct id
             create table artist_bio_versions(id uuid primary key default gen_random_uuid(),artist_id uuid,bio_text text,is_pinned boolean default false,created_at timestamptz default now());
             insert into artists values('00000000-0000-4000-8000-000000000001','Legacy');
             insert into artist_bio_versions(artist_id,bio_text,is_pinned) values('00000000-0000-4000-8000-000000000001','Legacy',true);`);
-        await pg.exec(readFileSync(resolve(process.cwd(), 'drizzle/0061_about_evidence_provenance.sql'), 'utf8'));
+        await pg.exec(readFileSync(resolve(process.cwd(), 'src/server/db/__tests__/fixtures/sql/0061_about_evidence_provenance.sql'), 'utf8'));
         expect((await pg.query('select bio from artists')).rows).toEqual([{bio:'Legacy'}]);
         expect((await pg.query('select bio_text,is_pinned from artist_bio_versions')).rows).toEqual([{bio_text:'Legacy',is_pinned:true}]);
         const db=drizzle(pg,{schema}), artist='00000000-0000-4000-8000-000000000001';

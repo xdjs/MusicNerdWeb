@@ -2,7 +2,6 @@
 export * from "./artistQueries";
 export * from "./leaderboardTypes";
 export * from "./userQueries";
-export * from "./discord";
 export * from "./externalApiQueries";
 export * from "./artistBioQuery";
 

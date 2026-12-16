@@ -1,5 +1,6 @@
 "use client";
 import { getSourceReviewKey } from "@/lib/source/getSourceReviewKey";
+import { isLoreProfileDestination } from "@/lib/sources/isLoreProfileDestination";
 import { normalizePublicUrl } from "@/lib/links/normalizePublicUrl";
 
 
@@ -203,6 +204,10 @@ export default function VaultManager({ artistId, pendingSources, approvedSources
       toast({ title: "Enter a valid website address", description: "For example, yourname.com", variant: "destructive" });
       return;
     }
+    if (isLoreProfileDestination(url)) {
+      toast({ title: "Profile pages belong in Links", description: "For Lore, use a specific interview or video URL.", variant: "destructive" });
+      return;
+    }
     setNewUrl(url);
     setAddingUrl(true);
     try {
@@ -231,7 +236,7 @@ export default function VaultManager({ artistId, pendingSources, approvedSources
       if (res.success) {
         // Derive both the count shown and the list update from the same array, so the
         // toast can never claim "Found N" while nothing actually renders.
-        const found = res.sources ?? [];
+        const found = (res.sources ?? []).filter(source => !isLoreProfileDestination(source.url));
         if (found.length === 0) {
           toast({ title: "No new sources found" });
         } else {

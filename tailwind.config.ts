@@ -98,6 +98,10 @@ const config = {
           from: { transform: "translateX(-100%)" },
           to: { transform: "translateX(200%)" },
         },
+        "story-fill": {
+          from: { transform: "scaleX(0)" },
+          to: { transform: "scaleX(1)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -105,6 +109,7 @@ const config = {
         "fadeSlideIn": "fadeSlideIn 0.3s ease-out both",
         "research-reveal": "research-reveal 0.4s ease-out both",
         "research-sweep": "research-sweep 1.2s linear infinite",
+        "story-fill": "story-fill 6s linear both",
       },
     },
   },

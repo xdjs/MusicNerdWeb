@@ -10,4 +10,4 @@ Apply this exact forward migration to the verified preview database before testi
 
 The migration is transactional and takes a five-second lock timeout. It is not a rerunnable script. On a failed application, inspect transaction outcome before retrying. Rolling the API back does not require dropping these tables or losing retained originals; the previous API ignores them. Do not drop archived data as a routine code rollback.
 
-Focused verification: `npx jest src/server/db/__tests__/sourceVersions.test.ts src/server/db/__tests__/migrationSnapshot.test.ts --runInBand`. PGlite executes the actual migration as SQL, including app-role restrictions; live target checks remain required. `npx drizzle-kit check` verifies the journal. Run the full Web gate before opening the schema PR. This migration changes no interview prompt, queue behavior or public response.
+Its migration test was removed with `drizzle/` in #1756; migrations are now verified by their MusicNerdDatabase preview. This migration changes no interview prompt, queue behavior or public response.

@@ -110,7 +110,6 @@ SKIP_FILES = {
     'jest.config.ts',
     'jest.setup.ts',
     'vitest.config.ts',
-    'drizzle.config.ts',
     'components.json'
 }
 

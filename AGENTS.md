@@ -55,6 +55,14 @@ repeated identical failures require root-cause investigation, not another blind 
 Use npm (versions in `package.json`; CI configuration in `.github/workflows/ci.yml`).
 Match surrounding style, use `@/` imports, keep components server-side unless interactivity
 requires a client component, and await Next.js route params.
+Components render; they don't hold logic. Put a component's state and effects (`useState`,
+`useEffect`, `useRef`, `useCallback`, data fetching, timers, listeners) in a hook beside it
+(`useStoryButton` for `StoryButton`) and have the component call it, so each file has one job
+(Sweetman, 2026-12-08).
+Server data in a client component goes through TanStack Query (`@tanstack/react-query`, provider
+in `src/app/_components/Providers.tsx`): `useQuery` to read (polling with `refetchInterval`),
+`useMutation` to write and then invalidate the query. Don't hand-roll fetch, loading or polling
+state with `useState`/`useEffect` (example: `src/hooks/useArtistStories.ts`) (Sweetman, 2026-12-09).
 
 Run focused regression tests while editing. Before a code PR, run `npm run ci`
 (TypeScript, lint, Jest with coverage, production build). Setup and no-secret
@@ -95,11 +103,12 @@ the exact merged SHA deploys to `staging.musicnerd.net`. A main merge does not p
 The protected GitHub `production-release` job requires approval from any one of Carl (`clt`),
 Pete (`p3t3rango`) or Sweetman (`sweetmantech`). It builds that same SHA with production
 configuration, checks the candidate, then promotes it without rebuilding during promotion.
-Follow [the release runbook](docs/releases.md), including the manual migration gate.
+Follow [the release runbook](docs/releases.md).
 
-Schema SQL and the Drizzle journal are one change. Apply required migrations before dependent
-code deploys; follow the [migration protocol](docs/development.md#database-migrations).
-Do not trust automated migration replay until issue #1148 is reconciled.
+Migrations live in [MusicNerdDatabase](https://github.com/xdjs/MusicNerdDatabase); this repo only
+queries (Drizzle ORM, no drizzle-kit). A schema change merges there first, which applies it to
+production and staging; update `schema.ts` by hand alongside until it is generated
+([migration notes](docs/development.md#database-migrations)).
 
 Keep durable public docs tracked; secrets and disposable captures stay ignored. Raw transcripts
 stay private except the explicitly authorized Stand Up and R&D exports described in

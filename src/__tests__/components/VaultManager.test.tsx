@@ -282,3 +282,12 @@ it('refreshes a changed revision even when publication stays public', async () =
   fireEvent.click(screen.getByRole('button', { name: 'Save publication' }));
   await waitFor(() => expect(setLoreSourcePublication).toHaveBeenCalledWith('a1', 'ap1', { publication: 'private', expectedUpdatedAt: revised.updatedAt }));
 });
+
+it('directs an artist who pastes a channel to Links without making a Lore write', () => {
+  jest.clearAllMocks();
+  renderEditing(true);
+  fireEvent.change(screen.getByPlaceholderText(/add a source by url/i), { target: { value: 'https://m.youtube.com/@example-band/about' } });
+  fireEvent.click(screen.getByRole('button', { name: /^add$/i }));
+  expect(requestArtistSources).not.toHaveBeenCalled();
+  expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Profile pages belong in Links' }));
+});

@@ -170,3 +170,16 @@ it("explains a verified empty Instagram window in details", async () => {
   fireEvent.click(screen.getByRole("button",{name:"View details"}));
   expect(screen.getByText("No new posts")).toBeInTheDocument();
 });
+
+it("does not tell an editor that posts were saved when Instagram could not be read", async () => {
+  fetch.mockResolvedValue(response({
+    id: "job",
+    status: "done",
+    retryAt: new Date(Date.now() + 600000).toISOString(),
+    sources: { instagram: { status: "failed", detail: "instagram_unavailable" } },
+  }));
+  renderEditor();
+  fireEvent.click(await screen.findByRole("button", { name: "View details" }));
+  expect(screen.getByText("Couldn’t read posts. Check the Instagram link.")).toBeInTheDocument();
+  expect(screen.queryByText(/saved posts kept/i)).not.toBeInTheDocument();
+});

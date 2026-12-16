@@ -16,7 +16,7 @@ beforeAll(async () => {
   await client.exec(`create table users (id uuid primary key, username text, wallet text, updated_at timestamptz default now(), email text, is_hidden boolean default false);
     create table artist_activity_events (id uuid primary key, artist_id uuid, actor_user_id uuid, actor_kind text);
     create table artists (added_by uuid); create table ugcresearch (user_id uuid);`);
-  await client.exec(readFileSync('drizzle/0033_user_names.sql','utf8'));
+  await client.exec(readFileSync('src/server/db/__tests__/fixtures/sql/0033_user_names.sql','utf8'));
   await client.exec(`create role mnweb; grant select, insert, update on users, artists, ugcresearch, artist_activity_events to mnweb;
     alter table users enable row level security;
     create policy app_users on users to mnweb using (true) with check (true);
