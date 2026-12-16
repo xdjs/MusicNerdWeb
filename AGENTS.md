@@ -103,11 +103,12 @@ the exact merged SHA deploys to `staging.musicnerd.net`. A main merge does not p
 The protected GitHub `production-release` job requires approval from any one of Carl (`clt`),
 Pete (`p3t3rango`) or Sweetman (`sweetmantech`). It builds that same SHA with production
 configuration, checks the candidate, then promotes it without rebuilding during promotion.
-Follow [the release runbook](docs/releases.md), including the manual migration gate.
+Follow [the release runbook](docs/releases.md).
 
-Schema SQL and the Drizzle journal are one change. Apply required migrations before dependent
-code deploys; follow the [migration protocol](docs/development.md#database-migrations).
-Do not trust automated migration replay until issue #1148 is reconciled.
+Migrations live in [MusicNerdDatabase](https://github.com/xdjs/MusicNerdDatabase); this repo only
+queries (Drizzle ORM, no drizzle-kit). A schema change merges there first, which applies it to
+production and staging; update `schema.ts` by hand alongside until it is generated
+([migration notes](docs/development.md#database-migrations)).
 
 Keep durable public docs tracked; secrets and disposable captures stay ignored. Raw transcripts
 stay private except the explicitly authorized Stand Up and R&D exports described in

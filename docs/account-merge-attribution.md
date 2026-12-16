@@ -44,6 +44,5 @@ staging and separately on production per the release runbook. A missing function
 merge transaction safely, retaining the placeholder and its attribution. There is no
 historical backfill or change to the artist/profile UI in this patch.
 
-The merge and its regressions live in MusicNerdAPI (`lib/account/`). Web still owns migration
-0035, so Jest runs its grant and transfer-function checks in
-`src/server/db/__tests__/accountMergeMigration.test.ts` without a server.
+The merge and its regressions live in MusicNerdAPI (`lib/account/`). Migration 0035 is part of the
+MusicNerdDatabase baseline; Web's test of it was removed with `drizzle/` in #1756.

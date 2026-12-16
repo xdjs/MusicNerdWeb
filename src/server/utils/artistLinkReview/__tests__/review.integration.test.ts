@@ -46,7 +46,7 @@ beforeAll(async () => {
     insert into users(id,is_admin,is_white_listed,username) values('${admin}',false,false,'Artist'),('${contributor}',false,true,'Listener');
     insert into artist_claims(id,artist_id,user_id,status)values('${claim}','${artist}','${admin}','approved');
   `);
-  await client.exec(readFileSync('drizzle/0038_automatic_source_extraction.sql', 'utf8'));
+  await client.exec(readFileSync('src/server/db/__tests__/fixtures/sql/0038_automatic_source_extraction.sql', 'utf8'));
 }, 30000);
 afterAll(async () => client.close());
 beforeEach(async () => {
