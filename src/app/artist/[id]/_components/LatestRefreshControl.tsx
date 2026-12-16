@@ -2,6 +2,8 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { EditModeContext } from "@/app/_components/EditModeContext";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { artistLatestQueryKey } from "@/lib/latest/artistLatestQueryKey";
 import { RefreshCw, Loader2, Check, AlertCircle } from "lucide-react";
 import { musicNerdApiUrl } from "@/lib/musicNerdApi/musicNerdApiUrl";
 import { requestLatestRefresh } from "@/lib/latest/requestLatestRefresh";
@@ -23,6 +25,7 @@ export default function LatestRefreshControl({
 
 function LatestRefreshStatus({ artistId }: { artistId: string }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [refresh, setRefresh] = useState<LatestRefreshView | null>(null);
   const [error, setError] = useState("");
   const [starting, setStarting] = useState(false);
@@ -84,6 +87,7 @@ function LatestRefreshStatus({ artistId }: { artistId: string }) {
           // Polling status is local UI state. Invalidate the full profile only
           // once the job finishes, not on every unchanged worker slice.
           if (data.refresh && !["pending", "running"].includes(data.refresh.status)) {
+            void queryClient.invalidateQueries({ queryKey: artistLatestQueryKey(artistId) });
             router.refresh();
           }
         }
@@ -101,7 +105,7 @@ function LatestRefreshStatus({ artistId }: { artistId: string }) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [pending, artistId, router]);
+  }, [pending, artistId, router, queryClient]);
   async function start() {
     if (locked.current) return;
     locked.current = true;

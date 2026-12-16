@@ -12,9 +12,14 @@ jest.mock("@/lib/musicNerdApi/musicNerdApiUrl", () => ({
 jest.mock("@privy-io/react-auth", () => ({ getAccessToken: jest.fn().mockResolvedValue("private-token") }));
 const mockTrackEvent = jest.fn();
 jest.mock("@/lib/analytics/trackEvent", () => ({ trackEvent: (...a) => mockTrackEvent(...a) }));
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { artistLatestQueryKey } from "@/lib/latest/artistLatestQueryKey";
 import LatestRefreshControl from "../LatestRefreshControl";
 import { EditModeContext } from "@/app/_components/EditModeContext";
-const renderEditor = () => render(<EditModeContext.Provider value={{ canEdit: true, isEditing: true, toggle: jest.fn() }}><LatestRefreshControl artistId="artist" /></EditModeContext.Provider>);
+const client = new QueryClient();
+const invalidate = jest.spyOn(client, "invalidateQueries");
+const wrapper = ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+const renderEditor = () => render(<EditModeContext.Provider value={{ canEdit: true, isEditing: true, toggle: jest.fn() }}><LatestRefreshControl artistId="artist" /></EditModeContext.Provider>, { wrapper });
 const response = (refresh) => ({ ok: true, json: async () => ({ refresh }) });
 beforeEach(() => {
   jest.clearAllMocks();
@@ -84,7 +89,7 @@ it("shows a request failure without a false success message", async () => {
 
 it("only mounts the refresh flow in authorized edit mode and restores status on re-entry", async () => {
   const view = (isEditing: boolean, canEdit = true) => <EditModeContext.Provider value={{ canEdit, isEditing, toggle: jest.fn() }}><LatestRefreshControl artistId="artist" /></EditModeContext.Provider>;
-  const { rerender } = render(view(false));
+  const { rerender } = render(view(false), { wrapper });
   expect(screen.queryByRole("button", { name: "Update Latest" })).not.toBeInTheDocument();
   expect(fetch).not.toHaveBeenCalled();
   rerender(view(true));
@@ -130,6 +135,7 @@ it("refreshes the profile once on completion, then stops advancing", async () =>
   renderEditor();
   await screen.findByText("Latest checked.");
   expect(mockRefresh).toHaveBeenCalledTimes(1);
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: artistLatestQueryKey("artist") });
   expect(fetch).toHaveBeenCalledTimes(3);
 });
 
