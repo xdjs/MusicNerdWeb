@@ -13,6 +13,15 @@ export const storySchema = z.object({
 
 /** The read endpoint's body. */
 export const artistStoriesSchema = z.object({
-    stories: z.array(z.unknown()),
+    artistId: z.string().optional(),
+    stories: z.union([
+        z.array(z.unknown()),
+        z.object({
+            track: z.array(z.unknown()),
+            album: z.array(z.unknown()),
+            artist: z.array(z.unknown()),
+        }),
+    ]),
+    support: z.unknown().optional(),
     generating: z.boolean().catch(false),
 });
