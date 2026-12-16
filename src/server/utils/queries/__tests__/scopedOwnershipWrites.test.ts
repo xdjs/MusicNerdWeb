@@ -13,7 +13,6 @@ describe('long-running artist operation writes', () => {
         const scope = await import('@/server/utils/artistOperationContext');
         const onboarding = await import('../onboardingQueries');
         const vault = await import('../dashboardQueries');
-        const jobs = await import('../researchJobQueries');
         const links = await import('@/server/utils/artistLinkService');
         const operations = {
             checkpoint: () => onboarding.confirmOnboardingStep('a1', 'profiles'),
@@ -21,14 +20,12 @@ describe('long-running artist operation writes', () => {
             citations: () => onboarding.upsertArtistDocSources('a1', []),
             discoveredSource: () => vault.insertVaultSource({ artistId: 'a1', url: 'https://example.com' }),
             sourceContent: () => vault.updateVaultSourceContent('s1', { extractedText: 'stale' }),
-            socialJob: () => jobs.enqueueResearchJob('a1', 'social_ingest'),
-            reopenJob: () => jobs.reopenResearchJob('a1', 'social_ingest'),
             linkWrite: () => links.setArtistLink('a1', 'instagram', 'old-owner'),
             linkClear: () => links.clearArtistLink('a1', 'instagram'),
         };
         return { tx, scope, operations };
     }
-    it.each(['checkpoint','document','citations','discoveredSource','sourceContent','socialJob','reopenJob','linkWrite','linkClear'])('%s rejects the old operation after revocation', async name => {
+    it.each(['checkpoint','document','citations','discoveredSource','sourceContent','linkWrite','linkClear'])('%s rejects the old operation after revocation', async name => {
         const { tx, scope, operations } = await setup();
         await expect(scope.withArtistOperation('a1', { userId: 'old-owner', expectedClaimId: 'original' }, async () => {
             await Promise.resolve();

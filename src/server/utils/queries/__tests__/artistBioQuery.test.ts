@@ -8,7 +8,6 @@ jest.mock('@/server/utils/queries/lorePersistence', () => ({ getLoreClaimGenerat
 jest.mock('@/server/utils/queries/vaultWebSearch', () => ({ searchAndPopulateVault: jest.fn().mockResolvedValue([]) }));
 jest.mock('@/server/utils/musicPlatform', () => ({ musicPlatformData: { getArtist: jest.fn() } }));
 jest.mock('@/server/utils/queries/externalApiQueries', () => ({ getSpotifyHeaders: jest.fn(), getSpotifyCatalogNames: jest.fn() }));
-jest.mock('@/server/utils/verifiedGrounding', () => ({ resolveVerifiedGrounding: jest.fn().mockResolvedValue(null) }));
 import { generateArtistBio } from '../artistBioQuery';
 import { getArtistById } from '../artistQueries';
 import { getBioVersionsByArtistId, getVaultSourcesByArtistId } from '../dashboardQueries';
