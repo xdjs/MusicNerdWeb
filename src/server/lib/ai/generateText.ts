@@ -26,7 +26,7 @@ export type GenerateTextOptions<OUTPUT extends OutputInterface = TextOutput> = {
     maxRetries?: number;
 };
 
-/** Shared entry point for single model calls; tool agents use researchInterviewAngles. Routes through Vercel AI Gateway (docs/llm.md). */
+/** Shared entry point for single model calls. Routes through Vercel AI Gateway (docs/llm.md). */
 export function generateText<OUTPUT extends OutputInterface = TextOutput>(options: GenerateTextOptions<OUTPUT>) {
     const { model = MODEL_FLASH, instructions, prompt, temperature, thinkingBudget, thinkingLevel, anthropicEffort, output, googleSearch, abortSignal, maxOutputTokens, maxRetries } = options;
     return sdkGenerateText({

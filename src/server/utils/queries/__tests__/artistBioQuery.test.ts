@@ -5,7 +5,6 @@ jest.mock('@/server/utils/queries/onboardingQueries', () => ({ getArtistDocStric
 jest.mock('@/server/utils/artistDoc/generateAboutFromDoc', () => ({ generateAboutFromDoc: jest.fn() }));
 jest.mock('@/server/utils/queries/bioPersistence', () => ({ persistArtistBio: jest.fn() }));
 jest.mock('@/server/utils/queries/lorePersistence', () => ({ getLoreClaimGeneration: jest.fn().mockResolvedValue(null) }));
-jest.mock('@/server/utils/queries/vaultWebSearch', () => ({ searchAndPopulateVault: jest.fn().mockResolvedValue([]) }));
 jest.mock('@/server/utils/musicPlatform', () => ({ musicPlatformData: { getArtist: jest.fn() } }));
 jest.mock('@/server/utils/queries/externalApiQueries', () => ({ getSpotifyHeaders: jest.fn(), getSpotifyCatalogNames: jest.fn() }));
 import { generateArtistBio } from '../artistBioQuery';
@@ -14,7 +13,6 @@ import { getBioVersionsByArtistId, getVaultSourcesByArtistId } from '../dashboar
 import { getArtistDocStrict } from '../onboardingQueries';
 import { generateAboutFromDoc } from '../../artistDoc/generateAboutFromDoc';
 import { persistArtistBio } from '../bioPersistence';
-import { searchAndPopulateVault } from '../vaultWebSearch';
 import { musicPlatformData } from '../../musicPlatform';
 import { BioConflictError } from '@/lib/bio/bioConflict';
 import { OwnershipChangedError } from '../ownershipWrites';
@@ -35,7 +33,6 @@ it('summarizes only saved Lore and passes its citation manifest', async () => {
   expect(await response.json()).toEqual({ bio: 'About from Lore' });
   expect(generateAboutFromDoc).toHaveBeenCalledWith('Artist', 'Stored Lore [1]', manifest);
   expect(persistArtistBio).toHaveBeenCalledWith('a1', 'About from Lore', { generated: true, expectedBio: 'Original About', ownership: auth });
-  expect(searchAndPopulateVault).not.toHaveBeenCalled();
   expect(getVaultSourcesByArtistId).not.toHaveBeenCalled();
   expect(musicPlatformData.getArtist).not.toHaveBeenCalled();
 });
@@ -46,7 +43,6 @@ it.each([null, { content: '  ', sources: [] }])('missing Lore never researches o
   expect(await response.json()).toMatchObject({ code: 'LORE_REQUIRED', error: expect.stringContaining('Lore') });
   expect(persistArtistBio).not.toHaveBeenCalled();
   expect(generateAboutFromDoc).not.toHaveBeenCalled();
-  expect(searchAndPopulateVault).not.toHaveBeenCalled();
 });
 it('preserves pinned About without generating', async () => {
   (getBioVersionsByArtistId as jest.Mock).mockResolvedValue([{ isPinned: true }]);
@@ -60,7 +56,6 @@ it.each([new BioConflictError(), new OwnershipChangedError()])('returns a confli
 it('does not treat a Lore database failure as permission to research', async () => {
   (getArtistDocStrict as jest.Mock).mockRejectedValue(new Error('DB offline'));
   expect((await generateArtistBio('a1', auth)).status).toBe(500);
-  expect(searchAndPopulateVault).not.toHaveBeenCalled();
   expect(persistArtistBio).not.toHaveBeenCalled();
 });
 it('returns 404 for a missing artist', async () => {

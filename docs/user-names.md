@@ -38,10 +38,8 @@ Release order:
    excluding blank/email/own-wallet names). Stop and resolve conflicts with their owners.
 2. Apply `drizzle/0033_user_names.sql` through the authorized schema-owner connection.
    Verify the two columns, unique index and existing `mnweb` SELECT/UPDATE policies.
-3. With the target application's `mnweb` environment, run
-   `npx tsx scripts/release/assign-generated-user-names.ts` (dry run), then the same command
-   with `--apply`. It logs counts only and rechecks each row under a lock, preserving names
-   chosen while the backfill runs. Reruns skip already assigned names.
+3. Backfill names for existing accounts. Done on staging and production on 2026-09-29
+   ([#1387](https://github.com/xdjs/MusicNerdWeb/issues/1387)); the one-off script is deleted.
 4. Verify no eligible accounts remain, chosen names were preserved, generated names have
    confirmation=true/prompted-at=null, and there are no duplicate public names. Exercise
    self-only reads/edits as the application role before deploying dependent code.
