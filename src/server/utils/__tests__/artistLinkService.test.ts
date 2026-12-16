@@ -4,11 +4,6 @@ import { PgDialect } from "drizzle-orm/pg-core";
 
 const dialect = new PgDialect();
 
-// Mock regenerateArtistBio before any dynamic imports
-jest.mock("@/server/utils/queries/regenerateArtistBio", () => ({
-  regenerateArtistBio: jest.fn().mockResolvedValue("mocked bio"),
-}));
-
 describe("artistLinkService", () => {
   beforeEach(() => {
     jest.resetModules();
@@ -24,7 +19,6 @@ describe("artistLinkService", () => {
       findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn(),
     };
-    const { regenerateArtistBio } = await import("@/server/utils/queries/regenerateArtistBio");
     const {
       ArtistLinkConflictError,
       setArtistLink,
@@ -37,7 +31,6 @@ describe("artistLinkService", () => {
       setArtistLink,
       clearArtistLink,
       sanitizeColumnName,
-      regenerateArtistBio,
     };
   }
 
@@ -64,28 +57,24 @@ describe("artistLinkService", () => {
 
   // 4. setArtistLink sets ens directly
   it("setArtistLink sets ens directly", async () => {
-    const { db, setArtistLink, regenerateArtistBio } = await setup();
+    const { db, setArtistLink } = await setup();
     const result = await setArtistLink("artist-123", "ens", "vitalik.eth");
     expect(db.execute).toHaveBeenCalledTimes(1);
-    expect(regenerateArtistBio).not.toHaveBeenCalled();
     expect(result).toEqual({ oldValue: null, artistName: "Test Artist" });
   });
 
-  // 5. setArtistLink no longer auto-regenerates the bio on a link change (it used
-  // to, which clobbered artist edits + re-ran generation on every submission).
-  it("setArtistLink does NOT regenerate the bio on a prompt-relevant column change", async () => {
-    const { db, setArtistLink, regenerateArtistBio } = await setup();
+  // 5. setArtistLink writes only the link, never the bio
+  it("setArtistLink makes one write for a column the bio mentions", async () => {
+    const { db, setArtistLink } = await setup();
     await setArtistLink("artist-123", "instagram", "testuser");
     expect(db.execute).toHaveBeenCalledTimes(1);
-    expect(regenerateArtistBio).not.toHaveBeenCalled();
   });
 
-  // 6. setArtistLink does NOT trigger bio regen for non-relevant column
-  it("setArtistLink does NOT trigger bio regeneration for non-relevant column", async () => {
-    const { db, setArtistLink, regenerateArtistBio } = await setup();
+  // 6. setArtistLink makes one write for any other column
+  it("setArtistLink makes one write for any other column", async () => {
+    const { db, setArtistLink } = await setup();
     await setArtistLink("artist-123", "tiktok", "testuser");
     expect(db.execute).toHaveBeenCalledTimes(1);
-    expect(regenerateArtistBio).not.toHaveBeenCalled();
   });
 
   // 7. setArtistLink throws for wallets
@@ -117,20 +106,18 @@ describe("artistLinkService", () => {
     expect(result).toEqual({ oldValue: null });
   });
 
-  // 11. clearArtistLink no longer auto-regenerates the bio on a link change.
-  it("clearArtistLink does NOT regenerate the bio on a prompt-relevant column change", async () => {
-    const { db, clearArtistLink, regenerateArtistBio } = await setup();
+  // 11. clearArtistLink clears only the link, never the bio
+  it("clearArtistLink makes one write for a column the bio mentions", async () => {
+    const { db, clearArtistLink } = await setup();
     await clearArtistLink("artist-123", "x");
     expect(db.execute).toHaveBeenCalledTimes(1);
-    expect(regenerateArtistBio).not.toHaveBeenCalled();
   });
 
-  // 12. clearArtistLink does NOT trigger bio regen for non-relevant column
-  it("clearArtistLink does NOT trigger bio regeneration for non-relevant column", async () => {
-    const { db, clearArtistLink, regenerateArtistBio } = await setup();
+  // 12. clearArtistLink makes one write for any other column
+  it("clearArtistLink makes one write for any other column", async () => {
+    const { db, clearArtistLink } = await setup();
     await clearArtistLink("artist-123", "tiktok");
     expect(db.execute).toHaveBeenCalledTimes(1);
-    expect(regenerateArtistBio).not.toHaveBeenCalled();
   });
 
   // 13. clearArtistLink throws for wallets

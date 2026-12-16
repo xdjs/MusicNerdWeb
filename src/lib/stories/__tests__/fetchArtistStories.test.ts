@@ -24,6 +24,16 @@ describe("fetchArtistStories", () => {
         expect((await fetchArtistStories("a1"))?.stories.map(s => s.id)).toEqual(["s0", "s1", "s2", "s3", "s9"]);
     });
 
+    it("reads only artist context and appends the separate support action", async () => {
+        const stories = { track: [story(0)], album: [], artist: [story(1), {}, story(2, { kind: "discovery" })] };
+        const support = story(9, { kind: "support", source: null, cta: { label: "Shop", url: "https://b.com" } });
+        respond({ artistId: "a1", stories, support, generating: true });
+        expect((await fetchArtistStories("a1"))?.stories.map(s => s.id)).toEqual(["s1", "s2", "s9"]);
+        expect(await fetchArtistStories("a2")).toBeNull();
+        respond({ stories, support: story(3) });
+        expect((await fetchArtistStories("a1"))?.stories.map(s => s.id)).toEqual(["s1", "s2"]);
+    });
+
     it("is null when the read fails or the body isn't a stories response", async () => {
         respond({}, false);
         expect(await fetchArtistStories("a1")).toBeNull();
