@@ -5,13 +5,12 @@ import { eq, type SQL } from 'drizzle-orm';
 import * as schema from '@/server/db/schema';
 let withArtistOperation: typeof import('@/server/utils/artistOperationContext').withArtistOperation;
 let setArtistLink: typeof import('@/server/utils/artistLinks/setArtistLink').setArtistLink;
-let setAutomaticCatalogLink: typeof import('../setAutomaticCatalogLink').setAutomaticCatalogLink;
 const { PGlite } = process.getBuiltinModule('module').createRequire(__filename)('@electric-sql/pglite') as typeof import('@electric-sql/pglite');
 const originalFetch = global.fetch;
 jest.mock('@/server/db/drizzle', () => ({ get db() { return adapter; } }));
 jest.mock('@/server/utils/queries/artistQueries', () => ({ getArtistById: async () => stored() }));
 // Synthetic schema/RLS fixtures; real Drizzle, locks, ownership, collision and write SQL.
-// All external evidence is intercepted. No credentials, workers or provider calls.
+// No credentials, workers or provider calls.
 const client = new PGlite();
 const database = drizzle(client, { schema });
 function adapt(executor: Pick<typeof database, "query" | "execute">) {
@@ -27,7 +26,6 @@ const userId = "00000000-0000-4000-8000-000000001581";
 const claimId = "00000000-0000-4000-8000-000000001582";
 const otherId = "00000000-0000-4000-8000-000000001583";
 const spotify = "A".repeat(22);
-const url = "https://www.deezer.com/artist/87797542";
 const tables = [
   schema.artists,
   schema.users,
@@ -35,17 +33,15 @@ const tables = [
   schema.artistIdMappings,
   schema.artistResearchJobs,
 ];
-const run = (platform: 'spotify' | 'deezer', automatic = true) =>
+const run = (platform: 'spotify' | 'deezer') =>
   withArtistOperation(artistId, { userId, expectedClaimId: claimId }, () =>
-    automatic ? setAutomaticCatalogLink(artistId, platform, platform === 'spotify' ? spotify : '87797542')
-      : setArtistLink(artistId, platform, platform === 'spotify' ? spotify : '87797542'));
+    setArtistLink(artistId, platform, platform === 'spotify' ? spotify : '87797542'));
 const stored = async () =>
   (await database.select().from(schema.artists).where(eq(schema.artists.id, artistId)))[0];
 beforeAll(async () => {
   jest.resetModules();
   ({ withArtistOperation } = await import('@/server/utils/artistOperationContext'));
   ({ setArtistLink } = await import('@/server/utils/artistLinks/setArtistLink'));
-  ({ setAutomaticCatalogLink } = await import('../setAutomaticCatalogLink'));
   await client.exec(
     "CREATE ROLE mnweb; CREATE TYPE claim_status AS ENUM ('pending','approved','rejected'); CREATE TYPE confidence_level AS ENUM ('high','medium','low')",
   );
@@ -78,20 +74,7 @@ beforeEach(async () => {
     `INSERT INTO artist_research_jobs(id,artist_id,kind,status,state) VALUES ('${otherId}','${artistId}','spotify_match','pending','{}')`,
   );
   await client.exec("SET ROLE mnweb");
-  Object.assign(global, { fetch: jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        results: {
-          bindings: [
-            {
-              item: { value: "https://www.wikidata.org/entity/Q1" },
-              sourceId: { value: spotify },
-              targetId: { value: "87797542" },
-            },
-          ],
-        },
-      }),
-    }) });
+  Object.assign(global, { fetch: jest.fn() });
 });
 afterEach(() => { global.fetch = originalFetch; });
 afterAll(async () => {
@@ -103,42 +86,15 @@ describe.each(['spotify', 'deezer'] as const)('%s attachment', platform => {
     await database.update(schema.artists).set(platform === 'spotify'
       ? { spotify: null, deezer: '87797542' } : { spotify, deezer: null });
   });
-  it('writes the exact corroborated pair and cancels the pending matcher', async () => {
-    await run(platform);
-    expect((await stored())[platform]).toBe(platform === 'spotify' ? spotify : '87797542');
-    expect((await client.query('select status from artist_research_jobs')).rows).toEqual([{status: 'done'}]);
-  });
-  it('rejects missing reciprocal evidence without cancelling jobs', async () => {
-    (fetch as jest.Mock).mockResolvedValue({ok: true, json: async () => ({results: {bindings: []}})});
-    await expect(run(platform)).rejects.toThrow('reciprocal evidence');
-    expect((await stored())[platform]).toBeNull();
-    expect((await client.query('select status from artist_research_jobs')).rows).toEqual([{status: 'pending'}]);
-  });
-  it('preserves a different existing target', async () => {
-    const value = platform === 'spotify' ? 'B'.repeat(22) : '1234';
-    await database.update(schema.artists).set({[platform]: value});
-    await expect(run(platform)).rejects.toThrow('cannot replace');
-    expect((await stored())[platform]).toBe(value);
-    expect(fetch).not.toHaveBeenCalled();
-  });
-  it.each(['spotify', 'deezer'] as const)('rejects an intervening %s edit during verification', async changed => {
-    const response = await fetch('intercepted');
-    (fetch as jest.Mock).mockImplementationOnce(async () => {
-      await database.update(schema.artists).set({[changed]: changed === 'spotify' ? 'B'.repeat(22) : '1234'});
-      return response;
-    });
-    await expect(run(platform)).rejects.toThrow('changed during automatic');
-    expect((await client.query('select status from artist_research_jobs')).rows).toEqual([{status: 'pending'}]);
-  });
   it('explicit confirmation needs no opposite anchor or external corroboration', async () => {
     await database.update(schema.artists).set({spotify: null, deezer: null});
-    await run(platform, false);
+    await run(platform);
     expect((await stored())[platform]).toBe(platform === 'spotify' ? spotify : '87797542');
     expect(fetch).not.toHaveBeenCalled();
   });
-  it.each([true, false])('retains ownership checks (automatic=%s)', async automatic => {
+  it('retains ownership checks', async () => {
     await database.update(schema.artistClaims).set({status: 'rejected'});
-    await expect(run(platform, automatic)).rejects.toThrow('ownership changed');
+    await expect(run(platform)).rejects.toThrow('ownership changed');
     expect((await stored())[platform]).toBeNull();
   });
   it.each(['direct', 'mapping', 'own mapping'])('explicit confirmation retains %s collisions', async kind => {
@@ -147,7 +103,7 @@ describe.each(['spotify', 'deezer'] as const)('%s attachment', platform => {
     if (kind !== 'direct') await database.insert(schema.artistIdMappings).values({id: otherId, source: 'synthetic', confidence: 'high',
       artistId: kind === 'own mapping' ? artistId : otherId, platform,
       platformId: kind === 'own mapping' ? 'different' : value});
-    await expect(run(platform, false)).rejects.toThrow(/different artist|mapping/);
+    await expect(run(platform)).rejects.toThrow(/different artist|mapping/);
     expect((await stored())[platform]).toBeNull();
   });
 });

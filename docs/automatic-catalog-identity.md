@@ -40,7 +40,6 @@ phone at 2×/touch and 832px desktop in both themes; no phone preview is claimed
 | Web/API MCP `resolve_artist_id` | Follow-up below: every persisted Deezer insert/update requires fresh reciprocal proof and a locked unchanged snapshot. Caller labels, including `manual`, are not owner confirmation. Other mapping platforms are unchanged. |
 | Approved UGC | Existing approval boundary, unchanged. This patch does not certify semantic correctness of approved IDs. |
 | Web directory creation | Submitted provider identity is validated; the extra provider uses the existing reciprocal Wikidata/MusicBrainz resolver plus exact target-ID and normalized-name checks. That separate resolver is unchanged. |
-| Legacy Web onboarding evaluation | `runResearchCase` → `writeDiscoveredProfiles` → `applyProfileLinkDecisions` remains a separate evaluation writer; no live route caller found. Do not run it against shared data as prevention acceptance. |
 | Existing stored IDs and Latest snapshots | Unchanged. Wrong existing anchors can still produce mutually matching accounts of the wrong artist; separate record review/cleanup required. |
 
 “Look again” and research pumps already call MusicNerdAPI's refresh/advance endpoints.

@@ -42,11 +42,7 @@ Scorers in the repo:
 | Scorer | Scores | Used by |
 | --- | --- | --- |
 | `scoreExactMatch` | output equals expected after trimming | smoke |
-| `scoreWithinBudget` | the call finished inside the site's timeout ([llm.md](llm.md)) | ask, about (research has no documented budget; it records seconds instead) |
-| `scoreHandles` | known handles found, wrong ones penalised, on the research benchmark's rules | research |
-| `scoreForbiddenHosts` | no namesake or blocked host among kept sources | research |
-| `scoreSourcesKept` | sources kept against the case's floor (`minSources`, from the 2026-08-31 benchmark run), so a provider that finds nothing cannot pass on precision alone | research |
-| `scoreLinkPlacement` | expected profile URLs stored as Links, nothing profile-typed in Lore (#1273) | research |
+| `scoreWithinBudget` | the call finished inside the site's timeout ([llm.md](llm.md)) | ask, about |
 | `scoreCitations` | citation markers resolve to sources the answer was given, read as the route reads them | ask |
 
 ## The model under test
@@ -67,11 +63,9 @@ is an experiment, not a number in a doc.
 ## Running
 
 **GitHub Actions**, the normal way: the **Evals** workflow (`.github/workflows/evals.yml`),
-*Run workflow*, pick the branch and the `suite`. One run at a time (a concurrency group), because
-the research suite resets fixture artists on the staging database. Secrets it reads:
-`BRAINTRUST_API_KEY`, `AI_GATEWAY_API_KEY`, `SUPABASE_DB_CONNECTION`, the Spotify client pair
-(`src/env.ts` requires it at import) and `TAVILY_API_KEY` (discovery's web-search tier; empty
-means that tier finds nothing). Names only here; nothing in this repo holds a value.
+*Run workflow*, pick the branch and the `suite`. One run at a time (a concurrency group). Secrets
+it reads: `BRAINTRUST_API_KEY` and `AI_GATEWAY_API_KEY`. Names only here; nothing in this repo
+holds a value.
 
 **Locally**, for whoever has the same variables in `.env.local`:
 
@@ -92,10 +86,13 @@ about quality.
 
 ## Suites
 
+> **Removed 2026-12-16 ([#1628](https://github.com/xdjs/MusicNerdWeb/issues/1628)).** The `research`
+> suite measured this repository's old copy of the research code. Research runs in MusicNerdAPI, so a
+> new research suite belongs there. The cases and scorers are in git history before this change.
+
 | Suite | Data | Scorers | Status |
 | --- | --- | --- | --- |
 | `smoke` | one fixed prompt | `scoreExactMatch` | in this PR |
-| `research` | `researchCases.ts`: the research benchmark's five hand-verified staging artists, with the #1273 Apple Music case on Pete Rango. Each is reset to its seed DSP ids, run through profile discovery and the source search as onboarding runs them, and read back the way the page reads it (`readResearchOutcome`). Seconds per case and discovery/vault errors ride along in the output. The run log carries one `[websearch] <provider> q=<query length> domains=<n> results=<n> <ms>ms` line per search call, with `error=<kind>` when it degraded to no results, so searches per provider can be counted off a run. | `scoreHandles`, `scoreForbiddenHosts`, `scoreSourcesKept`, `scoreLinkPlacement` | in this PR; baseline pending |
 | `ask`, `about` | Dutchyyy own-source and open-web questions; About regeneration | `scoreCitations`, `scoreWithinBudget`, one judge each | #1329 row 3 |
 
 A site not listed gets a suite when its flow changes, in the PR that changes it. No suite is

@@ -20,11 +20,6 @@ export const SUPABASE_DB_CONNECTION = process.env.SUPABASE_DB_CONNECTION ?? "";
 export const SUPABASE_URL = process.env.SUPABASE_URL ?? "";
 export const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 
-// Web search (profile discovery's last-resort tier — see webSearch.ts).
-// Empty TAVILY_API_KEY = webSearch() returns [] immediately, no network call.
-export const TAVILY_API_KEY = process.env.TAVILY_API_KEY ?? "";
-export const WEB_SEARCH_PROVIDER = process.env.WEB_SEARCH_PROVIDER ?? "tavily";
-
 // Privy Configuration
 export const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "";
 export const PRIVY_APP_SECRET = process.env.PRIVY_APP_SECRET ?? "";
