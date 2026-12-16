@@ -63,14 +63,12 @@ temperature, thinking budget, timeout, or the error a caller matches on.
 | 1 | `api/askArtist/route.ts` main answer | Answer from our sources, citation markers | flash | temp 0.5 | 20 s → `"Gemini timeout"` → HTTP 408 | Ask (user) |
 | 2 | `api/askArtist/route.ts` open-web fallback | Answer with Google Search grounding; `webDomains` + blocklist | flash | temp 0.4, `google_search` | 15 s → resolves `null`, route answers "don't know" | Ask (user) |
 | 3 | `api/askArtist/route.ts` `suggestFollowUps` | 4 follow-up questions | flash | temp 0.4, JSON schema, thinking 0 | 4 s outer race → `generateFollowUps` fallback | Ask (user) |
-| 4 | `queries/artistBioQuery.ts` `generateArtistBio` | About from saved Lore; delegates to #6 | flash | no web tools | #6 timeout → error, existing bio preserved | `scripts/backfill-ai-bios.ts` only; editor regeneration runs on MusicNerdAPI (`/api/artistBio`, #1595); ordinary GET never generates |
-| 5 | `artistDoc/synthesizeArtistDoc.ts` | Knowledge document from sources | flash | temp 0.4, thinking 0, streamed | 15 s → `"Gemini timeout"` | onboarding, `refreshArtistDoc` |
+| 4 | `queries/artistBioQuery.ts` `generateArtistBio` | About from saved Lore; delegates to #6 | flash | no web tools | #6 timeout → error, existing bio preserved | nothing in Web generates one; editor regeneration runs on MusicNerdAPI (`/api/artistBio`, #1595); ordinary GET never generates |
 | 6 | `artistDoc/generateAboutFromDoc.ts` | About from the document | flash | temp 0.5, thinking 0, streamed | 12 s → `"Gemini timeout"` | onboarding and explicit About regeneration |
 | 7 | `artistDocService.ts` `synthesizeFallbackAbout` | About without a document | flash | temp 0.5, thinking 0 | 12 s → `"Gemini timeout"` | onboarding |
 | 8 | `artistDocService.ts` `generateLoreSummary` | Two-sentence Lore inventory overview | flash | temp 0.2, thinking 0 | 12 s → returns `undefined`, never throws | `refreshArtistDoc` (runs alongside #5) |
 | 9 | `questionGenerator.ts` `generateGroundedQuestions` | Interview questions from posts | flash | temp 0.8, JSON schema, thinking 1024 | 30 s → `"questionGenerator timeout"` | `scripts/ingest-social.ts` (manual CLI) |
 | 10 | `questionGenerator.ts` verifier | Question vs source statement | flash | temp 0, JSON schema, thinking 512 | 12 s → `"verifier timeout"` | same |
-| 11 | `sourceRelevance.ts` `judgeSourceRelevance` | Is this page about this artist | flash | temp 0, JSON schema, thinking 0 | 20 s → `"relevance judge timeout"` | `vaultWebSearch` |
 | 12 | `socialCredits.ts` `extractCaptionCredits` | Credits from Instagram captions, 15 per batch | flash | temp 0, JSON schema | 90 s → `"caption extraction timed out"` | `researchRunner`, `socialIngest` |
 
 Site 8 was added after the 2026-09-15 inventory on #1265 (which counted thirteen).
@@ -89,7 +87,7 @@ Site 8 was added after the 2026-09-15 inventory on #1265 (which counted thirteen
 > reasoning stays off (`thinkingBudget: 0`) until a bounded budget is measured against the
 > route's 60 s `maxDuration`.
 
-Sites 5 and 6 (`src/server/utils/artistDoc/synthesizeArtistDoc.ts` and `generateAboutFromDoc.ts`, one function per file) call `streamText` and take an optional `{ onTextDelta }` last argument. Only the
+Site 5 (the Lore document, now only in MusicNerdAPI) and site 6 (`src/server/utils/artistDoc/generateAboutFromDoc.ts`) call `streamText` and take an optional `{ onTextDelta }` last argument. Only the
 auto-build passed it, and the auto-build now runs in MusicNerdAPI (#1365, cutover 2); every other caller gets
 the same finished string as before. Timeouts, citation validation (`validateCitations`) and
 length caps run on the finished text exactly as they did; what streams is the raw draft,
@@ -178,6 +176,8 @@ asked, and `Output.array` / `Output.object` wrapping.
   the one to watch).
 
 ## API-backed interviewer
+
+> **2026-12-16:** Web's copy of this generator is deleted ([#1628](https://github.com/xdjs/MusicNerdWeb/issues/1628)). Interviews are generated in MusicNerdAPI; the notes below are history.
 
 The artist-page interview uses `researchInterviewAngles` (AI SDK ToolLoopAgent, Gemini 3.8 Flash, at most eight steps) followed by a Gemini 3.8 Flash writer and independent Opus 5.5 evidence/conversation checker through the existing Gateway. The host restores complete mandatory memory and the prior-question index first. Six read-only tools call MusicNerdAPI, capped at ten calls and 48,000 serialized response characters. Generation stops at 75 seconds with no provider retries, and verifies current memory again before the API atomically accepts the offer. Web never scrapes or writes interview rows directly on this path. Page load only restores an existing API session; Start/Continue is explicit. Model guard approval is not editorial acceptance. Requires migrations 0041/0042.
 

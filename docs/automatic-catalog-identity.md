@@ -32,7 +32,7 @@ phone at 2×/touch and 832px desktop in both themes; no phone preview is claimed
 
 | Boundary | Prevention / remaining limit |
 | --- | --- |
-| Web source-search button → `dashboardActions.searchWebForSources` → `searchAndPopulateVault` | This patch: all five adoption paths use the DSP guard; rejected candidates do not update in-memory handles/provisional state. Ordinary interview sources still save. No API hop or routing flag on this path. |
+| Web source-search button → MusicNerdAPI `POST /api/artist/{id}/research/source-search` → `source_search` job → API `searchAndPopulateVault` | Since xdjs/MusicNerdWeb#1589 the search runs in MusicNerdAPI's worker, not in Web; the API applies its own identity guards. |
 | API generic onboarding discovery | API#62: both DSPs require reciprocal evidence and atomic stale checks. |
 | API research adoption | API#62: same DSP gate at the shared vault writer. |
 | Dedicated API Spotify recording matcher | Existing separate recording evidence, tie/eligibility and locked collision checks; unchanged. Opt-in PostgreSQL acceptance still outstanding. |
@@ -40,7 +40,6 @@ phone at 2×/touch and 832px desktop in both themes; no phone preview is claimed
 | Web/API MCP `resolve_artist_id` | Follow-up below: every persisted Deezer insert/update requires fresh reciprocal proof and a locked unchanged snapshot. Caller labels, including `manual`, are not owner confirmation. Other mapping platforms are unchanged. |
 | Approved UGC | Existing approval boundary, unchanged. This patch does not certify semantic correctness of approved IDs. |
 | Web directory creation | Submitted provider identity is validated; the extra provider uses the existing reciprocal Wikidata/MusicBrainz resolver plus exact target-ID and normalized-name checks. That separate resolver is unchanged. |
-| Legacy Web onboarding evaluation | `runResearchCase` → `writeDiscoveredProfiles` → `applyProfileLinkDecisions` remains a separate evaluation writer; no live route caller found. Do not run it against shared data as prevention acceptance. |
 | Existing stored IDs and Latest snapshots | Unchanged. Wrong existing anchors can still produce mutually matching accounts of the wrong artist; separate record review/cleanup required. |
 
 “Look again” and research pumps already call MusicNerdAPI's refresh/advance endpoints.

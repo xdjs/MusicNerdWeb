@@ -30,7 +30,6 @@ Read `src/env.ts` for the authoritative configuration and defaults.
 | `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` | Real Privy login |
 | `AI_GATEWAY_API_KEY` | Every model call (Ask, About, research, interview, onboarding, fun facts) through Vercel AI Gateway; see [llm.md](llm.md). Locally, the OIDC token from `vercel env pull` also works |
 | `APIFY_API_TOKEN` | Instagram ingestion; absent means ingestion no-ops |
-| `TAVILY_API_KEY`, `WEB_SEARCH_PROVIDER` | Optional profile-discovery web search |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Storage; service key stays server-side |
 
 Model ids live in `src/server/lib/ai/models.ts`; per-call temperature, thinking budget and timeout
@@ -57,8 +56,7 @@ a `dev@localhost` admin user. Use a dev database; this fallback is not a login t
   both sets with contributor attribution. This removes one unnecessary blocking read from
   [#1261](https://github.com/xdjs/MusicNerdWeb/issues/1261), and is independent of the
   transaction-pool/driver repair shipped in #1523.
-- **Queries:** server actions in `src/app/actions/` and handlers in `src/app/api/` delegate
-  business logic to `src/server/utils/queries/`. Shared model types are in
+- **Queries:** handlers in `src/app/api/` delegate business logic to `src/server/utils/queries/`. Shared model types are in
   `src/server/db/DbTypes.ts`; Drizzle schema/client are beside them.
 - **Artist search:** `searchForArtistByName` matches both spaced queries and their
   compact form against `artists.lcname`: older records can store `peterango` while

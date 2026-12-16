@@ -19,11 +19,9 @@ const admin = '00000000-0000-4000-8000-000000000002';
 const contributor = '00000000-0000-4000-8000-000000000003';
 const claim = '00000000-0000-4000-8000-000000000004';
 let add: typeof import('../../queries/insertVaultSource').insertVaultSource;
-let approve: typeof import('../../contributions/approvePendingLoreSource').approvePendingLoreSource;
 beforeAll(async () => {
   jest.resetModules();
   ({ insertVaultSource: add } = await import('../../queries/insertVaultSource'));
-  ({ approvePendingLoreSource: approve } = await import('../../contributions/approvePendingLoreSource'));
   await client.exec(`
     CREATE FUNCTION uuid_generate_v4() RETURNS uuid LANGUAGE SQL AS 'SELECT gen_random_uuid()';
     create table artists(id uuid primary key);
@@ -58,10 +56,8 @@ it('does not lose the twenty-first source while another extraction is running', 
   for (let n=0;n<24;n++) await insert(`https://example.test/${n}`);
   expect(await jobs()).toHaveLength(25);
 });
-it('deduplicates concurrent canonical additions and repeated approval', async () => {
+it('deduplicates concurrent canonical additions', async () => {
   const sources = await Promise.all(['','#fragment'].map(fragment=>insert(`https://example.test/duplicate${fragment}`)));
-  const source = sources.find(Boolean)!;
-  expect(await approve(admin,source.id)).toBeNull();
   expect(sources.filter(Boolean)).toHaveLength(1);
   expect(await jobs()).toHaveLength(1);
 });
@@ -72,22 +68,11 @@ it('excludes pending, rejected, private uploads and existing originals', async (
   await insert('https://example.test/stored',{extractedText:'Original words'});
   expect(await jobs()).toEqual([]);
 });
-it('queues individual and bulk approval with approval attribution', async () => {
-  const one = (await add({artistId:artist,url:'https://example.test/one'}))!;
-  const two = (await add({artistId:artist,url:'https://example.test/two'}))!;
-  await approve(admin,one.id);
-  await approve(admin,two.id);
-  expect(await jobs()).toHaveLength(2);
-  expect((await client.query("select e.action,e.actor_user_id from artist_research_jobs j join artist_activity_events e on e.id=j.activity_id")).rows).toEqual([{action:'source_approved',actor_user_id:admin},{action:'source_approved',actor_user_id:admin}]);
-  expect(await approve(admin,two.id)).toBeNull();
-  expect(await jobs()).toHaveLength(2);
-});
-it('rolls back additions and approvals when the durable queue cannot be written', async () => {
+it('rolls back additions when the durable queue cannot be written', async () => {
   const source = (await add({artistId:artist,url:'https://example.test/pending'}))!;
   await client.exec("alter table artist_research_jobs add constraint break_queue check(kind <> 'source_extract')");
   try {
     await expect(insert('https://example.test/rollback')).rejects.toThrow();
-    await expect(approve(admin,source.id)).rejects.toThrow();
     expect((await client.query('select url,status from artist_vault_sources')).rows).toEqual([{url:source.url,status:'pending'}]);
     expect((await client.query('select action from artist_activity_events')).rows).toEqual([{action:'source_added'}]);
   } finally { await client.exec('alter table artist_research_jobs drop constraint break_queue'); }
