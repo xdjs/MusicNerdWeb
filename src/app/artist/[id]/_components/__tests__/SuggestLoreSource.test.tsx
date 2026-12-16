@@ -116,3 +116,17 @@ describe("SuggestLoreSource", () => {
     expect(refresh).toHaveBeenCalled();
   });
 });
+
+it("sends a profile contributor to Links instead of creating a Lore suggestion", () => {
+  (useMusicNerdUser as jest.Mock).mockReturnValue({ user: { id: "visitor" }, status: "authenticated" });
+  const request = jest.spyOn(global, "fetch");
+  request.mockClear();
+  render(<SuggestLoreSource artistId={artistId} isClaimed />);
+  fireEvent.click(screen.getByRole("button", { name: "Suggest a Lore source" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Source URL" }), {
+    target: { value: "https://www.discogs.com/artist/537324-Too-Much-Joy" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Suggest source" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Profile pages belong in Links");
+  expect(request).not.toHaveBeenCalled();
+});

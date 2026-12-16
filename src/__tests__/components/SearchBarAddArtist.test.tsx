@@ -41,7 +41,7 @@ import { musicNerdApiUrl } from '@/lib/musicNerdApi/musicNerdApiUrl';
 function mockSearchResults(results: object[]) {
     global.fetch = jest.fn().mockResolvedValue({
         ok: true,
-        json: () => Promise.resolve({ results }),
+        json: () => Promise.resolve({ status: 'ok', artists: results }),
     });
 }
 
@@ -108,9 +108,9 @@ describe('SearchBar Add Artist Flow', () => {
         const input = screen.getByRole('textbox', { name: 'Search for an artist' });
         fireEvent.change(input, { target: { value: 'not-in-directory' } });
         fireEvent.focus(input);
-        await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(musicNerdApiUrl('/api/searchArtists'), expect.objectContaining({ method: 'POST', credentials: 'omit' })));
+        await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining(musicNerdApiUrl('/api/artists?name=')), expect.objectContaining({ credentials: 'omit' })));
         expect(screen.queryByText('No artists found.')).not.toBeInTheDocument();
-        await act(async () => finishSearch({ ok: true, json: async () => ({ results: [] }) }));
+        await act(async () => finishSearch({ ok: true, json: async () => ({ status: 'ok', artists: [] }) }));
         expect(await screen.findByRole('status')).toHaveTextContent('Use + to add the artist');
         expect(mockTrackEvent).toHaveBeenCalledWith('search', { outcome: 'none', query: 'not-in-directory' });
         expect(mockTrackEvent).toHaveBeenCalledTimes(1);
@@ -135,7 +135,7 @@ describe('SearchBar Add Artist Flow', () => {
 
     it.each(['home', 'nav'] as const)('keeps fast %s retry results selectable after input blur', async appearance => {
         global.fetch = jest.fn().mockResolvedValueOnce({ ok: false, status: 503 })
-            .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [dbResult] }) });
+            .mockResolvedValueOnce({ ok: true, json: async () => ({ status: 'ok', artists: [dbResult] }) });
         render(<SearchBar appearance={appearance} />);
         const input = screen.getByRole('textbox', { name: 'Search for an artist' });
         fireEvent.change(input, { target: { value: 'spotify:artist:7DRT8Nq9pZ9HuwZTSS7L8v' } });

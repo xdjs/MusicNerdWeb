@@ -19,9 +19,6 @@ jest.mock("@/server/utils/artistLinkService", () => {
     setArtistLink: jest.fn().mockResolvedValue({ oldValue: null }),
   };
 });
-jest.mock("@/server/utils/queries/discord", () => ({
-  sendDiscordMessage: jest.fn(),
-}));
 jest.mock("@/server/utils/queries/externalApiQueries", () => ({
   getSpotifyHeaders: jest.fn(),
   getSpotifyArtist: jest.fn(),

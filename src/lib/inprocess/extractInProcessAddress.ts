@@ -1,4 +1,4 @@
-/** Mirrors the `inprocess` urlmap regex (drizzle/0024_artist_profile_protection.sql). */
+/** Mirrors the `inprocess` urlmap regex (the `urlmap` row, added by drizzle/0024 in Git history). */
 const IN_PROCESS_PROFILE_URL = /^https?:\/\/(?:www\.)?inprocess\.world\/(0x[a-fA-F0-9]{40})\/?(?:[?#].*)?$/;
 const ADDRESS = /^0x[a-fA-F0-9]{40}$/;
 

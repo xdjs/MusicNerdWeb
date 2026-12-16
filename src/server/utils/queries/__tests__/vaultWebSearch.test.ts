@@ -103,6 +103,54 @@ describe("searchAndPopulateVault", () => {
     mockJudge.mockImplementation(async (_anchor, candidates) => new Map(candidates.map(c => [c.url, "undecided"])));
   });
 
+  it("does not re-file a saved website or its redirect, but keeps a page on that site", async () => {
+    const home = "https://peterango.com/";
+    const alias = "http://www.peterango.com/?utm_source=search";
+    const redirect = "https://example.com/pete-home";
+    const interview = "https://peterango.com/interviews/sound-design";
+    const body = "Pete Rango discusses recording and sound design. ".repeat(20);
+    mockGetArtist.mockResolvedValue({ id: "a1", name: "Pete Rango", spotify: null });
+    mockGetSources.mockImplementation(async (_id, status) =>
+      status === "approved" ? [{ url: home, type: "website", status }] : []);
+    mockWebSearch.mockResolvedValue([hit(alias), hit(redirect), hit(interview)]);
+    mockFetchPage.mockImplementation(async url => ({
+      ...goodPage, extractedText: body, fullText: body, resolvedUrl: url === redirect ? home : url,
+    }));
+
+    const { searchAndPopulateVault } = await import("../vaultWebSearch");
+    await searchAndPopulateVault("a1");
+    expect(mockFetchPage).not.toHaveBeenCalledWith(alias, expect.anything());
+    expect(mockInsert.mock.calls.map(([row]) => [row.url, row.type])).toEqual([[interview, "interview"]]);
+  });
+
+  it("suggests a corroborated artist homepage for Links without auto-approval", async () => {
+    const home = "https://grimes.com/";
+    const editorial = "https://grimes.com/interview";
+    const soundalike = "https://grimesmusic.net/";
+    mockWebSearch.mockResolvedValue([hit(home), hit(editorial), hit(soundalike)]);
+    mockJudge.mockImplementation(async (_anchor, pages) => new Map(pages.map(p => [p.url, "about-artist"])));
+    mockFetchPage.mockImplementation(async url => ({
+      ...goodPage, resolvedUrl: url,
+      outboundLinks: url === soundalike ? [] : ["https://open.spotify.com/artist/sp1"],
+    }));
+    const { searchAndPopulateVault } = await import("../vaultWebSearch");
+    await searchAndPopulateVault("a1");
+    const rows = mockInsert.mock.calls.map(([row]) => [row.url, row.type, row.status]);
+    expect(rows).toContainEqual([home, "website", "pending"]);
+    expect(rows).toContainEqual([editorial, "interview", "pending"]);
+    expect(rows).not.toContainEqual([soundalike, "website", "pending"]);
+    expect(mockSetLink).not.toHaveBeenCalled();
+  });
+
+  it("routes a readable, artist-matched MusicBrainz homepage to pending Links", async () => {
+    const home = "https://artist-page.example/";
+    mockMusicBrainz.mockResolvedValue({ matchedBy: "identifier", urls: [], homepage: home });
+    mockJudge.mockImplementation(async (_anchor, pages) => new Map(pages.map(p => [p.url, "about-artist"])));
+    const { searchAndPopulateVault } = await import("../vaultWebSearch");
+    await searchAndPopulateVault("a1");
+    expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({ url: home, type: "website", status: "pending" }));
+  });
+
   it.each(['spotify', 'deezer'])('does not save an uncorroborated %s even when the relevance judge approves', async platform => {
     const id = platform === 'spotify' ? 'A'.repeat(22) : '87797542';
     const url = platform === 'spotify' ? `https://open.spotify.com/artist/${id}` : `https://www.deezer.com/artist/${id}`;
@@ -130,6 +178,33 @@ describe("searchAndPopulateVault", () => {
     expect(mockSetLink).toHaveBeenCalledWith('a1', platform, id, undefined, undefined,
       {spotifyId: spotify, deezerId: deezer, ...(platform === 'spotify' ? {previousSpotifyId: null} : {previousDeezerId: null})});
     expect(mockInsert.mock.calls.map(c => c[0].url)).toContain('https://example.com/interview');
+  });
+
+  it("keeps Too Much Joy profiles out of the editor web search, including redirects and followed links", async () => {
+    const discogs = "https://www.discogs.com/artist/537324-Too-Much-Joy";
+    const channel = "https://www.youtube.com/channel/UCkpm-wUvPJ1oLN1wGTfFodg/videos";
+    const interview = "https://www.youtube.com/watch?v=xfq8ThiVA3k";
+    const collision = "https://www.youtube.com/watch?v=yqBG2UgMNf4";
+    const directRedirect = "https://example.com/redirect";
+    const index = "https://example.com/tag/too-much-joy";
+    const followedRedirect = "https://example.com/followed-redirect";
+    const followedProfile = "https://www.youtube.com/@example-too-much-joy/about";
+    mockGetArtist.mockResolvedValue({ id: "a1", name: "Too Much Joy", spotify: null });
+    mockWebSearch.mockResolvedValue([discogs, channel, interview, collision, directRedirect, index].map(url => hit(url, "Too Much Joy")));
+    mockFetchPage.mockImplementation(async url => ({
+      ...goodPage,
+      title: "Too Much Joy",
+      ...(url === directRedirect ? { resolvedUrl: discogs } : {}),
+      ...(url === index ? { links: [followedProfile, followedRedirect] } : {}),
+      ...(url === followedRedirect ? { resolvedUrl: followedProfile } : {}),
+    }));
+    mockJudge.mockImplementation(async (_anchor, candidates) => new Map(
+      candidates.map(c => [c.url, c.url === index ? "lists-artist" : c.url === collision ? "not-about-artist" : "about-artist"])
+    ));
+    const { searchAndPopulateVault } = await import("../vaultWebSearch");
+    await searchAndPopulateVault("a1");
+    expect(mockWebSearch).toHaveBeenCalled();
+    expect(mockInsert.mock.calls.map(c => c[0].url)).toEqual([interview]);
   });
 
   // ---- Retrieval ---------------------------------------------------------

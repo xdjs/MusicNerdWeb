@@ -23,8 +23,8 @@ jest.mock('@/lib/source/requestArtistSources', () => ({
   requestArtistSources: jest.fn().mockResolvedValue({ success: true, count: 1 }),
 }));
 import { requestArtistSources } from '@/lib/source/requestArtistSources';
-import { setSourcePublicationAction } from '@/app/actions/setSourcePublicationAction';
-jest.mock('@/app/actions/setSourcePublicationAction', () => ({ setSourcePublicationAction: jest.fn() }));
+import { setLoreSourcePublication } from '@/lib/source/setLoreSourcePublication';
+jest.mock('@/lib/source/setLoreSourcePublication', () => ({ setLoreSourcePublication: jest.fn() }));
 const mockInvalidateQueries = jest.fn();
 jest.mock('@tanstack/react-query', () => ({ ...jest.requireActual('@tanstack/react-query'), useQueryClient: () => ({ invalidateQueries: mockInvalidateQueries }) }));
 import { searchArtistSources } from '@/lib/source/searchArtistSources';
@@ -250,7 +250,7 @@ it('bounds long Lore lists and resets the page when searching', () => {
 
 it.each(['inherit', 'private'])('uses refreshed publication and exact revision for the next %s decision', async nextPublication => {
   jest.clearAllMocks();
-  setSourcePublicationAction.mockResolvedValue({ success: true });
+  setLoreSourcePublication.mockResolvedValue({ success: true });
   const original = { ...approved[0], publication: 'inherit', updatedAt: '2026-11-11 00:00:00.123456+00' };
   const revised = { ...original, publication: 'public', updatedAt: '2026-11-11 00:00:01.654321+00' };
   const view = source => <EditModeContext.Provider value={{ isEditing: true, canEdit: true, toggle: jest.fn() }}>
@@ -260,21 +260,21 @@ it.each(['inherit', 'private'])('uses refreshed publication and exact revision f
   fireEvent.change(screen.getByPlaceholderText(/add a source by url/i), { target: { value: 'https://example.com/unsaved' } });
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'public' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save publication' }));
-  await waitFor(() => expect(setSourcePublicationAction).toHaveBeenCalledWith({ sourceId: 'ap1', publication: 'public', expectedUpdatedAt: original.updatedAt }, 'privy-token'));
+  await waitFor(() => expect(setLoreSourcePublication).toHaveBeenCalledWith('a1', 'ap1', { publication: 'public', expectedUpdatedAt: original.updatedAt }));
   await screen.findByText('Publication decision saved.');
   rerender(view(revised));
   fireEvent.change(screen.getByRole('combobox'), { target: { value: nextPublication } });
   expect(screen.getByRole('button', { name: 'Save publication' })).toBeEnabled();
   fireEvent.click(screen.getByRole('button', { name: 'Save publication' }));
-  await waitFor(() => expect(setSourcePublicationAction).toHaveBeenLastCalledWith({ sourceId: 'ap1', publication: nextPublication, expectedUpdatedAt: revised.updatedAt }, 'privy-token'));
-  expect(setSourcePublicationAction).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(setLoreSourcePublication).toHaveBeenLastCalledWith('a1', 'ap1', { publication: nextPublication, expectedUpdatedAt: revised.updatedAt }));
+  expect(setLoreSourcePublication).toHaveBeenCalledTimes(2);
   expect(screen.getByPlaceholderText(/add a source by url/i)).toHaveValue('https://example.com/unsaved');
 });
 
 
 it('refreshes a changed revision even when publication stays public', async () => {
   jest.clearAllMocks();
-  setSourcePublicationAction.mockResolvedValue({ success: true });
+  setLoreSourcePublication.mockResolvedValue({ success: true });
   const original = { ...approved[0], publication: 'public', updatedAt: '2026-11-11 00:00:00.123456+00' };
   const revised = { ...original, updatedAt: '2026-11-11 00:00:01.654321+00' };
   const view = source => <EditModeContext.Provider value={{ isEditing: true, canEdit: true, toggle: jest.fn() }}>
@@ -284,5 +284,14 @@ it('refreshes a changed revision even when publication stays public', async () =
   rerender(view(revised));
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'private' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save publication' }));
-  await waitFor(() => expect(setSourcePublicationAction).toHaveBeenCalledWith({ sourceId: 'ap1', publication: 'private', expectedUpdatedAt: revised.updatedAt }, 'privy-token'));
+  await waitFor(() => expect(setLoreSourcePublication).toHaveBeenCalledWith('a1', 'ap1', { publication: 'private', expectedUpdatedAt: revised.updatedAt }));
+});
+
+it('directs an artist who pastes a channel to Links without making a Lore write', () => {
+  jest.clearAllMocks();
+  renderEditing(true);
+  fireEvent.change(screen.getByPlaceholderText(/add a source by url/i), { target: { value: 'https://m.youtube.com/@example-band/about' } });
+  fireEvent.click(screen.getByRole('button', { name: /^add$/i }));
+  expect(requestArtistSources).not.toHaveBeenCalled();
+  expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Profile pages belong in Links' }));
 });

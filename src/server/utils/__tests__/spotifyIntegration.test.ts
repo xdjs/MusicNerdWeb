@@ -20,7 +20,6 @@ jest.mock('querystring', () => ({
 jest.mock('@/env', () => ({
     SPOTIFY_WEB_CLIENT_ID: 'test-client-id',
     SPOTIFY_WEB_CLIENT_SECRET: 'test-client-secret',
-    DISCORD_WEBHOOK_URL: 'mock-webhook-url'
 }));
 
 // Mock next/cache

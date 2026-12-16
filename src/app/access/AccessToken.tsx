@@ -3,6 +3,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import PleaseLoginPage from "@/app/_components/PleaseLoginPage";
+import ApiKeys from "./ApiKeys";
 import Message from "./Message";
 import { useAccessToken } from "@/hooks/useAccessToken";
 import { useCopy } from "@/hooks/useCopy";
@@ -20,7 +21,7 @@ export default function AccessToken() {
   if (!authenticated) return <Message><PleaseLoginPage text="Log in to see your access token" /></Message>;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6 md:px-8 text-foreground">
+    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 md:px-8 text-foreground">
       <Card>
         <CardHeader>
           <CardTitle>Access token</CardTitle>
@@ -45,6 +46,7 @@ export default function AccessToken() {
           )}
         </CardContent>
       </Card>
+      <ApiKeys />
     </div>
   );
 }

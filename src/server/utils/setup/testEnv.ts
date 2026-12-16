@@ -20,7 +20,6 @@ export const hasSpotifyCredentials = Boolean(
 process.env.NEXT_PUBLIC_SPOTIFY_WEB_CLIENT_ID = (process.env.NEXT_PUBLIC_SPOTIFY_WEB_CLIENT_ID || (isTest ? 'test-spotify-client-id' : '')) as string;
 process.env.NEXT_PUBLIC_SPOTIFY_WEB_CLIENT_SECRET = (process.env.NEXT_PUBLIC_SPOTIFY_WEB_CLIENT_SECRET || (isTest ? 'test-spotify-client-secret' : '')) as string;
 process.env.SUPABASE_DB_CONNECTION = process.env.SUPABASE_DB_CONNECTION || 'postgresql://postgres:postgres@db.supabase.co:5432/postgres';
-process.env.DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL || 'test-discord-webhook';
 
 // Import polyfills
 import './polyfills'; 

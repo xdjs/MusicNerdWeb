@@ -32,7 +32,6 @@ Read `src/env.ts` for the authoritative configuration and defaults.
 | `APIFY_API_TOKEN` | Instagram ingestion; absent means ingestion no-ops |
 | `TAVILY_API_KEY`, `WEB_SEARCH_PROVIDER` | Optional profile-discovery web search |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Storage; service key stays server-side |
-| `DISCORD_WEBHOOK_URL` | Optional UGC notifications |
 
 Model ids live in `src/server/lib/ai/models.ts`; per-call temperature, thinking budget and timeout
 are declared in their consumers and listed in [llm.md](llm.md). Other rate-limit settings are
@@ -58,8 +57,7 @@ a `dev@localhost` admin user. Use a dev database; this fallback is not a login t
   both sets with contributor attribution. This removes one unnecessary blocking read from
   [#1261](https://github.com/xdjs/MusicNerdWeb/issues/1261), and is independent of the
   transaction-pool/driver repair shipped in #1523.
-- **Queries:** server actions in `src/app/actions/` and handlers in `src/app/api/` delegate
-  business logic to `src/server/utils/queries/`. Shared model types are in
+- **Queries:** handlers in `src/app/api/` delegate business logic to `src/server/utils/queries/`. Shared model types are in
   `src/server/db/DbTypes.ts`; Drizzle schema/client are beside them.
 - **Artist search:** `searchForArtistByName` matches both spaced queries and their
   compact form against `artists.lcname`: older records can store `peterango` while
@@ -235,21 +233,11 @@ For new/changed tables, inspect the target environment's grants, policies and ow
 Include required grants, RLS enablement and explicitly scoped policies in migration SQL.
 Do not copy permissive policies without confirming the feature's security model.
 
-1. Change the schema and commit migration SQL together with `drizzle/meta/_journal.json`.
-   Run `npx drizzle-kit check`.
-2. Verify the dev target, apply through an authorized DDL-capable connection, and exercise the
-   app-role path. `mnweb` is not a schema owner and cannot run DDL.
-3. Arrange production migration before code that depends on the schema deploys.
-4. Verify final types/defaults/nullability, backfills, grants and exact RLS roles/expressions.
-   Verify remaining state after **all** migrations, not counts of SQL statements.
-5. Distinguish correct live schema from migration-history reconciliation. Manual SQL has caused
-   drift tracked in [#1148](https://github.com/xdjs/MusicNerdWeb/issues/1148); do not wire
-   `db:migrate` into deployment until it is resolved. One `IF NOT EXISTS` does not make an
-   entire migration safely rerunnable.
-
-`db:generate`, `db:push`, `db:migrate`, `db:studio` exist, but a script's existence is not
-permission to run schema writes. See the [production runbook](rnd/prod-migration-runbook-2026-09-02.md)
-and [prior RLS incident](db-fixes/2026-07-27-prod-rls-fix.md) when doing migration work.
+Migrations live in [xdjs/MusicNerdDatabase](https://github.com/xdjs/MusicNerdDatabase) (#1756):
+each PR gets a Supabase preview that replays every migration, and merging applies it to
+production and staging. This repo only queries. Update `src/server/db/schema.ts` by hand in a
+PR alongside the MusicNerdDatabase one, and merge that one first. See the
+[prior RLS incident](db-fixes/2026-07-27-prod-rls-fix.md) for why grants and policies matter.
 
 ## Lore explanation and account color
 

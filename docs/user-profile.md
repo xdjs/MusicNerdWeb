@@ -24,6 +24,19 @@ This is navigation only: no new token service, permissions, database writes, res
 or external service calls are introduced. Verify the profile entry and signed-out destination
 on desktop and phone in both themes; do not include real tokens or account details in captures.
 
+## API keys on `/access` — December 14, 2026
+
+Below the access token, a signed-in user gets an **API keys** card (#1761; decided at the
+2026-12-14 stand-up by Sweetman, Pete agreed). They name a key (1–100 characters) and create
+it. The key (`nerd_sk_…`) is shown once with Copy and Done; nothing can show it again, since
+MusicNerdAPI stores only its HMAC. The card lists the user's live keys, newest first, by name
+and creation date, with no masked value. Delete asks once inline, then revokes the key, which
+stops working at once. To replace a key, delete it and make a new one.
+
+Web calls MusicNerdAPI's `GET /api/keys`, `POST /api/keys` and `DELETE /api/keys/{id}` with
+the Privy access token (`requestUserApi`); a key can't manage keys. Web adds no table, route or
+secret. Servers send a key as `x-api-key`; see the docs' Authentication page.
+
 ## Release verification
 
 Verify anonymous rejection, account switching, qualifying additions/approved contributions/self-edits, repeated-artist deduplication, pending and bookmark-only exclusion, collection search/pagination, feed filter/fanout bounds, and empty/loading/error states. Check phone/desktop in both themes, profile editing and existing card/listening flows. This change requires no migration. Production release remains separately authorized.

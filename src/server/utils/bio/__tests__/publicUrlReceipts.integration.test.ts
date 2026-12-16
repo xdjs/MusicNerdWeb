@@ -13,10 +13,10 @@ const provenance={version:1,kind:'generated',claimId:null,bioHash:'hash',sources
 async function setup() {
  const pg=new PGlite();
  await pg.exec(`create role mnweb;create role anon;create role authenticated;create table artists(id uuid primary key,bio text);create table artist_bio_versions(id uuid primary key default gen_random_uuid(),artist_id uuid,bio_text text,is_pinned boolean default false,created_at timestamptz default now());insert into artists values('${artist}','Original');`);
- await pg.exec(readFileSync('drizzle/0061_about_evidence_provenance.sql','utf8'));
+ await pg.exec(readFileSync('src/server/db/__tests__/fixtures/sql/0061_about_evidence_provenance.sql','utf8'));
  return pg;
 }
-const migration=()=>readFileSync('drizzle/0062_public_url_receipts.sql','utf8');
+const migration=()=>readFileSync('src/server/db/__tests__/fixtures/sql/0062_public_url_receipts.sql','utf8');
 it('migrates without backfill; mnweb has SELECT/INSERT only, anonymous/authenticated have no access',async()=>{
  const pg=await setup();try{
   await pg.exec(migration());

@@ -24,7 +24,7 @@ jobs:
       - run: npm run lint
       - run: npm run test:ci
       - name: Release safety and transcript publisher regression tests
-        run: node --test scripts/release/*.test.mjs scripts/migrations/*.test.mjs scripts/meeting-transcript-sync/sync.test.cjs
+        run: node --test scripts/release/*.test.mjs scripts/meeting-transcript-sync/sync.test.cjs
 
   build:
     runs-on: ubuntu-latest
@@ -88,7 +88,7 @@ jobs:
     needs: staging-release
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Approval includes the manual production-migration checklist in docs/releases.md.
+    # Schema changes reach production by merging their xdjs/MusicNerdDatabase PR, not through this job.
     environment:
       name: production-release
       url: https://musicnerd.net
