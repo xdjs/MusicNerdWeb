@@ -57,8 +57,7 @@ a `dev@localhost` admin user. Use a dev database; this fallback is not a login t
   both sets with contributor attribution. This removes one unnecessary blocking read from
   [#1261](https://github.com/xdjs/MusicNerdWeb/issues/1261), and is independent of the
   transaction-pool/driver repair shipped in #1523.
-- **Queries:** server actions in `src/app/actions/` and handlers in `src/app/api/` delegate
-  business logic to `src/server/utils/queries/`. Shared model types are in
+- **Queries:** handlers in `src/app/api/` delegate business logic to `src/server/utils/queries/`. Shared model types are in
   `src/server/db/DbTypes.ts`; Drizzle schema/client are beside them.
 - **Artist search:** `searchForArtistByName` matches both spaced queries and their
   compact form against `artists.lcname`: older records can store `peterango` while
