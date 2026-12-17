@@ -1,5 +1,3 @@
-import type { UrlMap } from '@/server/db/DbTypes';
-
 /**
  * Wallet and ENS rows aren't link-paste targets; everything else in the urlmap is.
  * Decided by site name, not by matching the example text: the old `0x` match also
@@ -8,6 +6,6 @@ import type { UrlMap } from '@/server/db/DbTypes';
  */
 const NOT_LINK_TARGETS = new Set(['wallet', 'wallets', 'ens']);
 
-export function isLinkTarget(link: Pick<UrlMap, 'siteName'>): boolean {
+export function isLinkTarget(link: { siteName: string }): boolean {
     return !NOT_LINK_TARGETS.has(link.siteName);
 }

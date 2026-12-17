@@ -1,8 +1,7 @@
 import { getShareProposalOptions } from '@/lib/artistShare/getShareProposalOptions';
 import { renderArtistShareProposal } from '@/server/utils/artistShare/renderArtistShareProposal';
-import { getSharePublicBio } from '@/server/utils/artistShare/getSharePublicBio';
-import { getArtistById } from '@/server/utils/queries/artistQueries';
-import { musicPlatformData } from '@/server/utils/musicPlatform';
+import { fetchArtistPage } from '@/lib/artistPage/fetchArtistPage';
+import { isRealBio } from '@/lib/bio/bioConstants';
 import { loadSharePortrait } from '@/server/utils/artistShare/loadSharePortrait';
 import { renderArtistShareImage } from '@/server/utils/artistShare/renderArtistShareImage';
 
@@ -12,15 +11,12 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
     const proposal = getShareProposalOptions(new URL(request.url).searchParams, process.env.NODE_ENV === 'development' || process.env.VERCEL_ENV === 'preview');
     const { id } = await params;
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
-        return new Response('Artist not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
-    }
     try {
-        const artist = await getArtistById(id);
-        if (!artist) return new Response('Artist not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
-        const publicBio = proposal ? await getSharePublicBio(artist).catch(() => null) : null;
-        const portraitUrl = await musicPlatformData.getArtistPortrait(artist).catch(() => null);
-        const portrait = await loadSharePortrait(portraitUrl, id, !proposal);
+        const page = await fetchArtistPage(id);
+        if (!page) return new Response('Artist not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+        const { artist, imageUrl } = page;
+        const publicBio = artist.bio && isRealBio(artist.bio) ? artist.bio : null;
+        const portrait = await loadSharePortrait(imageUrl, id, !proposal);
         // Finish rendering before returning so a failed render cannot stream a broken card.
         let bytes: ArrayBuffer;
         try {

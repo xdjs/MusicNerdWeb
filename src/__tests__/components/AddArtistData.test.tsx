@@ -16,8 +16,6 @@ jest.mock('@/lib/musicNerdApi/musicNerdApiUrl', () => ({ musicNerdApiUrl: (path:
 const baseProps = {
   // Partial artist fixture is sufficient for exercising the trigger.
   artist: { id: 'a1', name: 'Test Artist' } as any,
-  spotifyImg: '',
-  availableLinks: [],
   isOpenOnLoad: false,
 };
 
@@ -399,14 +397,13 @@ describe('AddArtistData "+" trigger', () => {
     (useMusicNerdUser as jest.Mock).mockReturnValue({ user: { id: 'u1' }, status: 'authenticated' });
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ status: 'ok', regexes: [{ siteName: 'spotify', regex: '^https://open\\.spotify\\.com/artist/[A-Za-z0-9]+$' }] }),
+      json: async () => ({ status: 'ok', regexes: [{ siteName: 'spotify', regex: '^https://open\\.spotify\\.com/artist/[A-Za-z0-9]+$', example: 'https://open.spotify.com/artist/ARTIST_NAME' }] }),
     }) as unknown as typeof fetch;
     (requestArtistLinkSuggestion as jest.Mock).mockResolvedValue({ status: 'success', message: 'Link added', siteName: 'spotify' });
     const artist = { ...baseProps.artist, deezer: '123', spotify: null };
     try {
-      render(<AddArtistData {...baseProps} artist={artist} autoApprove availableLinks={[
-        { id: 'spotify', siteName: 'spotify', example: 'https://open.spotify.com/artist/ARTIST_NAME' } as any,
-      ]} />);
+      render(<AddArtistData {...baseProps} artist={artist} autoApprove />);
+      await screen.findByRole('button', { name: 'Add a link for Test Artist' });
       fireEvent.click(screen.getByRole('button', { name: 'Add a link for Test Artist' }));
       const input = screen.getByRole('textbox', { name: 'Profile link' });
       const examples = screen.getByRole('button', { name: 'Supported links' });
@@ -417,7 +414,7 @@ describe('AddArtistData "+" trigger', () => {
       expect(screen.getByText(/Spotify links end with an artist ID/)).toBeVisible();
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
       expect(input).toBeVisible();
-      fireEvent.click(screen.getByRole('button', { name: 'open.spotify.com/artist/ARTIST_ID' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'open.spotify.com/artist/ARTIST_ID' }));
       expect(examples).toHaveAttribute('aria-expanded', 'false');
       expect(input).toHaveValue('open.spotify.com/artist/ARTIST_ID');
       expect(input).toHaveFocus();
@@ -472,17 +469,18 @@ describe('isLinkTarget', () => {
   // that applies it. The old example-text match (any 0x address) also hid In Process,
   // whose example is https://www.inprocess.world/0x1f8d…, so no artist could pick it.
 
-  it('lists the In Process example and hides wallet and ENS rows in the picker', () => {
+  it('lists the In Process example and hides wallet and ENS rows in the picker', async () => {
     (useMusicNerdUser as jest.Mock).mockReturnValue({ user: { id: 'u1' }, status: 'authenticated' });
-    render(<AddArtistData {...baseProps} availableLinks={[
-      { id: 'wallet', siteName: 'wallet', example: 'Example Wallet: 0x000000...' } as any,
-      { id: 'ens', siteName: 'ens', example: 'ARTIST_NAME.eth' } as any,
-      { id: 'inprocess', siteName: 'inprocess', example: 'https://www.inprocess.world/0x1f8dadb40c2cdb0d6d281add31c76e14f8ba6a91' } as any,
-      { id: 'bandcamp', siteName: 'bandcamp', example: 'https://ARTIST_NAME.bandcamp.com' } as any,
-    ]} />);
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ status: 'ok', regexes: [
+      { siteName: 'wallet', regex: '^x', example: 'Example Wallet: 0x000000...' },
+      { siteName: 'ens', regex: '^x', example: 'ARTIST_NAME.eth' },
+      { siteName: 'inprocess', regex: '^x', example: 'https://www.inprocess.world/0x1f8dadb40c2cdb0d6d281add31c76e14f8ba6a91' },
+      { siteName: 'bandcamp', regex: '^x', example: 'https://ARTIST_NAME.bandcamp.com' },
+    ] }) });
+    render(<AddArtistData {...baseProps} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add a link for Test Artist' }));
     fireEvent.click(screen.getByRole('button', { name: 'Supported links' }));
-    expect(screen.getByRole('button', { name: 'inprocess.world/0x1f8dadb40c2cdb0d6d281add31c76e14f8ba6a91' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'inprocess.world/0x1f8dadb40c2cdb0d6d281add31c76e14f8ba6a91' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'ARTIST_NAME.bandcamp.com' })).toBeInTheDocument();
     expect(screen.queryByText(/Example Wallet/)).not.toBeInTheDocument();
     expect(screen.queryByText(/ARTIST_NAME\.eth/)).not.toBeInTheDocument();

@@ -3,7 +3,7 @@ import {OnboardingProgressContext, type ResearchContextValue} from "../onboardin
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { EditModeContext } from '@/app/_components/EditModeContext';
-import type { ArtistVaultSource } from '@/server/db/DbTypes';
+import type { ArtistVaultSource } from '@/lib/artistPage/types';
 import SortableArtistLinks from '@/app/_components/SortableArtistLinks';
 import { getSourceLinks } from '@/lib/musicLinks/getSourceLinks';
 import VaultSection from '../VaultSection';
