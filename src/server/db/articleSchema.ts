@@ -28,6 +28,7 @@ export const articleQueue = archive
         .notNull()
         .references(() => artists.id, { onDelete: "cascade" }),
       url: text("url").notNull(),
+      currentDigest: text("current_digest"),
       requested: jsonb("requested").notNull().default([]),
       status: text("status").notNull().default("pending"),
       attempts: integer("attempts").notNull().default(0),

@@ -20,6 +20,7 @@ it("keeps the article archive private and immutable outside the work queue", () 
     expect(table.policies.every(p => JSON.stringify(p.to) === '["mnweb"]')).toBe(true);
     expect(table.foreignKeys.every(f => f.onDelete === "cascade")).toBe(true);
   }
+  expect(articleQueue.currentDigest.name).toBe("current_digest");
   expect(articleImages.content.getSQLType()).toBe("bytea");
   expect(articlePassages.terms.getSQLType()).toBe("tsvector");
 });
