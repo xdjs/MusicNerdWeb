@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import type { LeaderboardEntry } from "@/server/utils/queries/leaderboardTypes";
+import type { LeaderboardEntry } from "./leaderboardTypes";
 import styles from "@/components/community/Community.module.css";
 import { musicNerdApiUrl } from "@/lib/musicNerdApi/musicNerdApiUrl";
 

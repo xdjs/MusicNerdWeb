@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import type { LeaderboardEntry } from "@/server/utils/queries/leaderboardTypes";
+import type { LeaderboardEntry } from "./leaderboardTypes";
 import { musicNerdApiUrl } from '@/lib/musicNerdApi/musicNerdApiUrl';
 import LeaderboardRow from "./LeaderboardRow";
 import surface from "./ProfileConcept.module.css";

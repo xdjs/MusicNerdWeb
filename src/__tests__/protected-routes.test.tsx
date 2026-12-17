@@ -3,13 +3,6 @@ jest.mock('@/lib/artistPage/fetchArtistPage', () => ({ fetchArtistPage: jest.fn(
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 
-jest.mock('@/server/utils/queries/externalApiQueries', () => ({
-    getSpotifyHeaders: jest.fn(),
-    getSpotifyArtist: jest.fn(),
-    getSpotifyImage: jest.fn(),
-    getNumberOfSpotifyReleases: jest.fn(),
-}));
-
 jest.mock('@/lib/musicPlatform/fetchPlatformArtist', () => ({ fetchPlatformArtist: jest.fn() }));
 
 const mockRedirect = jest.fn();

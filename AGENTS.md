@@ -9,7 +9,8 @@ notes preserve their original context; they do not override this guide or author
 
 Music Nerd is an artist directory that deepens listeners' relationships with artists through
 links, source-backed profiles, social research, and artists' own interview answers.
-Next.js 15 App Router, TypeScript, Drizzle/Postgres (Supabase), Privy, Tailwind/Radix.
+Next.js 15 App Router, TypeScript, Privy, Tailwind/Radix. This app has no database: every read and
+write goes through [MusicNerdAPI](https://github.com/xdjs/MusicNerdAPI) (#1628).
 
 Read `MEMORY.md` for the engineering handoff and the task's relevant entry in
 [decisions](docs/rnd/decisions.md). Verify worktree, branch, remote heads and PR state rather than
@@ -19,26 +20,23 @@ treating a handoff as live evidence. Preserve user edits and ignored files.
 | --- | --- |
 | Artist UI | `src/app/artist/[id]/` |
 | Latest cards (unreleased feature contract) | `docs/artist-latest.md` |
-| Routes / business queries | `src/app/api/`, `src/server/utils/queries/` |
-| Data model / client / types | `src/server/db/schema.ts`, `drizzle.ts`, `DbTypes.ts` |
-| Authentication and authorization | `src/server/auth.ts`, `src/lib/auth-helpers.ts` |
-| Research workers and scheduler | [MusicNerdAPI](https://github.com/xdjs/MusicNerdAPI) runs every `artist_research_jobs` kind and its cron; this repo only queues jobs; Update Latest is queued by MusicNerdAPI's `/api/artist/{id}/latest-refresh`. The onboarding chat runs there too (`/api/onboarding/{artistId}/chat`) |
-| MCP tools | [MusicNerdAPI](https://github.com/xdjs/MusicNerdAPI) `/mcp` (see the [MCP guide](https://docs.musicnerd.net/mcp)); shared link writes: `src/server/utils/artistLinkService.ts` |
+| Calls to MusicNerdAPI | `src/lib/musicNerdApi/`, then one `fetch…`/`request…` function per endpoint in `src/lib/<domain>/` |
+| Signed-in account | `src/hooks/useMusicNerdUser.ts`; MusicNerdAPI authenticates and authorizes every request |
+| Research workers and scheduler | [MusicNerdAPI](https://github.com/xdjs/MusicNerdAPI) runs every `artist_research_jobs` kind and its cron. Update Latest is queued by MusicNerdAPI's `/api/artist/{id}/latest-refresh`. The onboarding chat runs there too (`/api/onboarding/{artistId}/chat`) |
+| MCP tools | [MusicNerdAPI](https://github.com/xdjs/MusicNerdAPI) `/mcp` (see the [MCP guide](https://docs.musicnerd.net/mcp)) |
 
 [Development reference](docs/development.md) covers setup, test patterns, integrations, and
 migration/release verification. Load only the deeper guidance relevant to the change.
 
 ## Critical boundaries
 
-- The app database role is `mnweb`, not the owner. Verify grants **and** RLS policies as/for that
-  role. Role-wide policies are not user isolation; authenticate and authorize every mutation in
-  application code. Never infer working app access from a successful owner SQL query.
+- Never add a database or storage client, or a Supabase key, to this repo. A new read or write is a
+  MusicNerdAPI endpoint. Hiding a control is not authorization; the API decides.
 - Interview `sitting` and `offered_at` are fixed at offer time. Answer upserts re-stamp
   `created_at`; don't use it to reconstruct offers. Preserve artists' words and real source URLs.
 - Durable research belongs in existing jobs, not detached work inside a request. Reading an
   artist page must not introduce scraping, generation, or new writes.
-- Keep server credentials and raw research payloads out of client props/logs. Use `@/env` for
-  server configuration. Don't broaden permissions or work around release approvals.
+- Keep server credentials and raw research payloads out of client props/logs. Don't broaden permissions or work around release approvals.
 - Development has an admin-session fallback. A dev UI pass does not prove production login or
   anonymous authorization. Tests mock many integrations; state that limitation.
 
@@ -105,10 +103,8 @@ Pete (`p3t3rango`) or Sweetman (`sweetmantech`). It builds that same SHA with pr
 configuration, checks the candidate, then promotes it without rebuilding during promotion.
 Follow [the release runbook](docs/releases.md).
 
-Migrations live in [MusicNerdDatabase](https://github.com/xdjs/MusicNerdDatabase); this repo only
-queries (Drizzle ORM, no drizzle-kit). A schema change merges there first, which applies it to
-production and staging; update `schema.ts` by hand alongside until it is generated
-([migration notes](docs/development.md#database-migrations)).
+Migrations live in [MusicNerdDatabase](https://github.com/xdjs/MusicNerdDatabase), which
+applies them to production and staging. This repo never touches the database.
 
 Keep durable public docs tracked; secrets and disposable captures stay ignored. Raw transcripts
 stay private except the explicitly authorized Stand Up and R&D exports described in
@@ -127,8 +123,7 @@ a documented-vs-observed matrix and captures on the PR, main-only PRs → stagin
 before writing or updating an issue, opening a PR, or preview-testing one.
 **`mn-marketing`** makes the short videos that get artists to claim their profile.
 
-Read the available relevant skill before using it: Next.js/React for UI and server boundaries;
-Supabase/Postgres for database work; browser verification for UI flows; deployment/observability
+Read the available relevant skill before using it: Next.js/React for UI and server boundaries; browser verification for UI flows; deployment/observability
 for release diagnostics. Load task-specific references, not every installed skill. A tool or
 skill recorded by another assistant may not exist here; translate to available equivalents.
 Repository conventions live here, implementation/runbooks in linked docs, current state in

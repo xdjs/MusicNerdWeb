@@ -128,70 +128,6 @@ jest.mock('next/navigation', () => ({
 // account unless they mock it themselves; its own test reads the real module.
 jest.mock('@/hooks/useMusicNerdUser', () => jest.requireActual('./src/test/__mocks__/useMusicNerdUser'));
 
-// Mock database (drizzle) globally for tests
-jest.mock('@/server/db/drizzle', () => {
-    const jestFn = () => jest.fn();
-    const makeTable = () => ({
-        findFirst: jest.fn(),
-        findMany: jest.fn(),
-        update: jest.fn(),
-        insert: jest.fn(),
-    });
-
-    const baseDb = {
-        query: {
-            urlmap: makeTable(),
-            artists: makeTable(),
-            users: makeTable(),
-            ugcresearch: makeTable(),
-            artistClaims: makeTable(),
-            artistVaultSources: makeTable(),
-            artistIdMappings: makeTable(),
-            artistDocs: makeTable(),
-            artistInterviewAnswers: makeTable(),
-            artistOnboardingSteps: makeTable(),
-            artistSocialPosts: makeTable(),
-            artistSocialProfiles: makeTable(),
-        },
-        insert: jest.fn(),
-        update: jest.fn(),
-        select: jest.fn().mockReturnThis(),
-        from: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        limit: jest.fn().mockReturnThis(),
-        execute: jest.fn(),
-    };
-    return {
-        db: baseDb,
-        ...baseDb,
-    };
-});
-
-// Ensure db mock has full surface even if overwritten in individual tests
-try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const dbModule = require('@/server/db/drizzle');
-    const { db } = dbModule;
-    if (db) {
-        const ensureFn = (obj: any, key: string) => {
-            if (!obj[key]) obj[key] = jest.fn();
-        };
-        // top-level functions
-        ['insert', 'update', 'delete', 'select', 'from', 'where', 'limit', 'execute'].forEach(k => ensureFn(db, k));
-
-        const tables = ['urlmap', 'artists', 'users', 'ugcresearch', 'artistClaims', 'artistVaultSources', 'artistIdMappings', 'artistDocs', 'artistInterviewAnswers', 'artistOnboardingSteps', 'artistSocialPosts', 'artistSocialProfiles'];
-        tables.forEach(t => {
-            if (!db.query[t]) db.query[t] = {};
-            ['findFirst', 'findMany', 'update', 'insert', 'delete'].forEach(k => ensureFn(db.query[t], k));
-        });
-
-        // also ensure root-level helpers
-        ['execute', 'insert', 'update'].forEach(k => ensureFn(dbModule, k));
-    }
-} catch (e) {
-    // module may not be mocked yet in some environments – ignore
-}
-
 // Suppress console errors during tests
 const originalError = console.error;
 console.error = (...args) => {
@@ -212,24 +148,3 @@ process.on('uncaughtException', (error) => {
     console.error('Uncaught Exception:', error);
     // Don't exit the process during tests, just log
 });
-
-// Ensure no Discord webhook during unit tests unless explicitly set
-// @ts-ignore
-
-// Mock musicPlatformData to prevent ESM p-limit import chain in consumer tests.
-// Tests for the providers themselves (spotifyProvider.test.ts, deezerProvider.test.ts,
-// artistMusicPlatformDataProvider.test.ts) mock p-limit directly and use jest.resetModules().
-jest.mock('@/server/utils/musicPlatform', () => ({
-    musicPlatformData: {
-        getArtist: jest.fn().mockResolvedValue(null),
-        getArtistImage: jest.fn().mockResolvedValue(null),
-        getTopTrackName: jest.fn().mockResolvedValue(null),
-        searchArtists: jest.fn().mockResolvedValue([]),
-        getArtistImages: jest.fn().mockResolvedValue(new Map()),
-        getActivePlatform: jest.fn().mockReturnValue(null),
-    },
-    SpotifyProvider: jest.fn(),
-    DeezerProvider: jest.fn(),
-    ArtistMusicPlatformDataProvider: jest.fn(),
-}));
-

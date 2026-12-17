@@ -31,7 +31,6 @@ const customJestConfig: Config = {
         '^@vercel/analytics$': '<rootDir>/node_modules/@vercel/analytics/dist/index.js',
         '^@vercel/analytics/next$': '<rootDir>/node_modules/@vercel/analytics/dist/next/index.js',
         // Privy mocks
-        '^@privy-io/server-auth$': '<rootDir>/__mocks__/@privy-io/server-auth.js',
         '^@privy-io/react-auth$': '<rootDir>/__mocks__/@privy-io/react-auth.js',
         // ESM-only AI SDK packages; the real wrappers are unit-tested with explicit jest.mock factories
         '^ai$': '<rootDir>/src/test/__mocks__/ai.ts',
@@ -43,9 +42,9 @@ const customJestConfig: Config = {
         '\\.(gif|ttf|eot|svg|png|jpg|jpeg)$': '<rootDir>/__mocks__/fileMock.js',
     },
     transformIgnorePatterns: [
-        'node_modules/(?!(jose|@radix-ui|@panva|@tanstack|@tanstack/react-query|@tanstack/query-core|p-limit|yocto-queue)/)'
+        'node_modules/(?!(jose|@radix-ui|@panva|@tanstack|@tanstack/react-query|@tanstack/query-core)/)'
     ],
-    testPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/.next/', '<rootDir>/e2e/', '.*\\.smoke\\.test\\.ts$'],
+    testPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/.next/', '<rootDir>/e2e/'],
     moduleDirectories: ['node_modules', '<rootDir>/'],
     testMatch: [
         '**/__tests__/**/*.[jt]s?(x)',

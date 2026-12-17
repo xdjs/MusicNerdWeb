@@ -1,5 +1,4 @@
 /** @jest-environment node */
-jest.mock('@/env', () => ({ SUPABASE_URL: '' }));
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { loadSharePortrait } from '../loadSharePortrait';

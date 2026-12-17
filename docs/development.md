@@ -21,21 +21,14 @@ selects Node 24 for Vercel deployments; Vercel manages the patch version. Keep `
 
 There is currently **no `.env.example`**. Obtain dev credentials through the team's secure
 channel and create `.env.local` only if it doesn't exist. Never overwrite another user's env.
-Read `src/env.ts` for the authoritative configuration and defaults.
 
 | Configuration | Purpose |
 | --- | --- |
-| `SUPABASE_DB_CONNECTION` | Dev Postgres connection as `mnweb`; verify project and role before use |
-| `NEXT_PUBLIC_SPOTIFY_WEB_CLIENT_ID`, `NEXT_PUBLIC_SPOTIFY_WEB_CLIENT_SECRET` | Existing catalog credentials; the public secret name is known debt, not a pattern to copy |
-| `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` | Real Privy login |
-| `AI_GATEWAY_API_KEY` | Every model call (Ask, About, research, interview, onboarding, fun facts) through Vercel AI Gateway; see [llm.md](llm.md). Locally, the OIDC token from `vercel env pull` also works |
-| `APIFY_API_TOKEN` | Instagram ingestion; absent means ingestion no-ops |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Storage; service key stays server-side |
+| `NEXT_PUBLIC_PRIVY_APP_ID` | Real Privy login |
+| `AI_GATEWAY_API_KEY` | Only the on-demand eval; see [llm.md](llm.md) |
 
-Model ids live in `src/server/lib/ai/models.ts`; per-call temperature, thinking budget and timeout
-are declared in their consumers and listed in [llm.md](llm.md). Other rate-limit settings are
-declared in their consumers.
-Do not send production credentials to preview environments or log connection strings.
+The app needs no database, storage, Spotify or Apify configuration: MusicNerdAPI holds those.
+Do not send production credentials to preview environments.
 
 `npm run dev` serves HTTPS on port 3000; `npm run dev -- --port 3002` selects another port.
 Trust the local certificate as needed. Don't run dev and build simultaneously in one worktree:
@@ -56,8 +49,8 @@ a `dev@localhost` admin user. Use a dev database; this fallback is not a login t
   both sets with contributor attribution. This removes one unnecessary blocking read from
   [#1261](https://github.com/xdjs/MusicNerdWeb/issues/1261), and is independent of the
   transaction-pool/driver repair shipped in #1523.
-- **Queries:** handlers in `src/app/api/` delegate business logic to `src/server/utils/queries/`. Shared model types are in
-  `src/server/db/DbTypes.ts`; Drizzle schema/client are beside them.
+- **Data:** every read and write is a MusicNerdAPI endpoint, called from one function per endpoint in
+  `src/lib/<domain>/` (`src/lib/artistPage/fetchArtistPage.ts` is the model).
 - **Artist search:** `searchForArtistByName` matches both spaced queries and their
   compact form against `artists.lcname`: older records can store `peterango` while
   newer records preserve spaces. Both count as substring matches before fuzzy ranking
@@ -66,26 +59,23 @@ a `dev@localhost` admin user. Use a dev database; this fallback is not a login t
   This compatibility read changes no stored names, provider identities or artist records;
   the existing indexes and fuzzy fallback remain in use. Regression: issue #1256.
 - **Auth:** Privy only. Clients send the Privy access token to MusicNerdAPI, which resolves the
-  account; `src/server/utils/privy.ts` verifies it for the one remaining server action. Privy login UI lives under
+  account. Privy login UI lives under
   `src/app/_components/nav/components/`. Legacy wallets are linked by MusicNerdAPI's `POST /api/auth/link-wallet`
   (`src/lib/account/requestLinkWallet.ts`), which runs `mergeAccounts`;
   inspect account-owned data whenever changing that path.
-- **Authorization:** `src/lib/auth-helpers.ts` provides `requireAuth`, `requireAdmin`, and
-  `requireWhitelistedOrAdmin`. Artist edits additionally require the existing ownership guard.
-  Admin checks must use the live role, not only a stale session claim.
-- **Shared logic layout:** `src/lib` is pure shared logic with no I/O. Files are grouped by
+- **Authorization:** MusicNerdAPI checks the role or the approved claim on every request. The browser
+  reads roles from `useMusicNerdUser` only to decide what to show.
+- **Shared logic layout:** `src/lib` is shared logic and the MusicNerdAPI calls. Files are grouped by
   domain once a domain has two or more of them (`src/lib/artist/`, `bio/`, `source/`,
   `inprocess/`); a domain with one file stays flat until a second joins it, and there are no
   barrel `index.ts` files. New modules export one function each, named after it, with the
   test beside the folder's other tests (`inprocess/` is the model). Older multi-export modules
   (`artist/artistLatest.ts`, `artist/artistProfileLinks.ts`, `source/sourceAuthority.ts`, the
   `bio/` files) predate that rule and keep their exports until they are next changed; split
-  them then, not in a move. `src/server/utils` is server I/O under the same grouping rule
-  (`musicPlatform/`, `queries/`, `onboarding/`). Import by `@/lib/<domain>/<module>`.
+  them then, not in a move. Import by `@/lib/<domain>/<module>`.
 - **Source-backed research:** since the cutover (#1365), MusicNerdAPI runs every
   `artist_research_jobs` kind (`social_ingest`, `caption_extract`, `lore_refresh`, `source_search`,
-  `latest_refresh`) and its cron resumes unwatched work. This repo queues jobs
-  (`queries/researchJobQueries.ts`); Update Latest is read and queued by MusicNerdAPI's
+  `latest_refresh`) and its cron resumes unwatched work. Update Latest is read and queued by MusicNerdAPI's
   `/api/artist/{id}/latest-refresh` (`src/lib/latest/requestLatestRefresh.ts`, Privy token);
   the browser pumps (`useResearchPump`, `LatestRefreshControl`) post to MusicNerdAPI's
   `/api/research/advance`, "Look again" calls MusicNerdAPI's `/api/artist/{id}/research/refresh`, and the
@@ -95,17 +85,13 @@ a `dev@localhost` admin user. Use a dev database; this fallback is not a login t
   `NEXT_PUBLIC_VERCEL_ENV`: production → `api.musicnerd.net`; previews, staging and local →
   `musicnerd-api-staging.vercel.app` (MusicNerdAPI's `staging` environment: `main` on the staging
   database). Promote a production-target build: a promoted preview build still calls staging.
-  `questionGenerator.ts` uses stored sources; `queries/onboardingQueries.ts` saves offers/answers.
-  Every model call goes through `src/server/lib/ai/generateText.ts`; the sites are in [llm.md](llm.md).
-  Reuse this path; a request finishing is not evidence its background work finished.
-- **Catalogs:** `src/server/utils/musicPlatform/` handles platform data.
-  `cachedOrDirect` preserves function behavior outside Next cache context (e.g. CLIs), falling
-  back only for a missing cache context, not for real provider failures.
+  Model calls run there too. A request finishing is not evidence its background work finished.
+- **Catalogs:** MusicNerdAPI reads Spotify and Deezer, including for the add artist page
+  (`src/lib/musicPlatform/fetchPlatformArtist.ts`).
 - **MCP:** the server runs in MusicNerdAPI at `/mcp` (POST only); see the [MCP guide](https://docs.musicnerd.net/mcp).
 - **Admin:** `src/app/admin/` owns the Lore review, Activity, Artist claims, Artist data and People
   surfaces.
-  User/artist/UGC relationships and mapping enums are defined in `schema.ts`; don't keep a
-  second schema inventory in instructions.
+  User/artist/UGC relationships and mapping enums are defined by MusicNerdAPI's schema.
 - **Rate limiting:** `src/middleware.ts` applies configurable API limits (auth excluded).
   Storage is in-process: cold starts reset it and different workers don't share it.
 
@@ -198,10 +184,6 @@ acceptance requires an explicitly approved disposable fixture and remains separa
 `npm run eval` runs an LLM eval suite against real data and spends model tokens; it is not part
 of `npm run ci` and runs on demand, from the Evals workflow. See the [evals contract](evals.md).
 
-`npm run test:smoke` uses the separate smoke config without global mocks. Storage integration
-tests may write and clean up fixtures when storage credentials are available; don't run them
-against production casually.
-
 ## CI and release verification
 
 `.github/workflows/ci.yml` runs on main pushes, PRs and manual dispatch. Required `test` runs
@@ -214,9 +196,7 @@ production configuration before checks and promotion. See [releases](releases.md
 resource isolation, concurrency, migration approval, evidence and rollback. Feature previews
 continue through Vercel Git integration.
 
-While Web still reads its own database (#1627/#1628), the release smoke must include
-the candidate's uncached `/api/health` read-only database probe. A healthy MusicNerdAPI
-and a rendered static homepage do not validate Web's runtime database connection.
+The release smoke checks the candidate's homepage and MusicNerdAPI's health. Web has no database.
 
 Check required reviews and checks on the **current head SHA**. For failed checks, read logs
 and separate defects from service outages before retrying. After authorized release, verify
@@ -224,18 +204,9 @@ the deployment record and smoke for the merged SHA, not a reachable old deployme
 
 ## Database migrations
 
-The app connects as `mnweb`. Database owners bypass RLS; successful owner SQL says nothing
-about app access. Table grants and applicable RLS expressions must both permit the operation.
-Existing role-wide policies do not isolate individual users; application authorization does.
-
-For new/changed tables, inspect the target environment's grants, policies and ownership first.
-Include required grants, RLS enablement and explicitly scoped policies in migration SQL.
-Do not copy permissive policies without confirming the feature's security model.
-
 Migrations live in [xdjs/MusicNerdDatabase](https://github.com/xdjs/MusicNerdDatabase) (#1756):
 each PR gets a Supabase preview that replays every migration, and merging applies it to
-production and staging. This repo only queries. Update `src/server/db/schema.ts` by hand in a
-PR alongside the MusicNerdDatabase one, and merge that one first. See the
+production and staging. This repo never touches the database; MusicNerdAPI does. See the
 [prior RLS incident](db-fixes/2026-07-27-prod-rls-fix.md) for why grants and policies matter.
 
 ## Lore explanation and account color
@@ -285,11 +256,9 @@ its public status remains Unclaimed while its requester sees the existing privat
 Pending Verification status. Repositioning a photo temporarily hides the public
 badge so it does not obstruct the positioning controls.
 
-`getClaimByArtistId` distinguishes an empty successful lookup (`null`) from a
-failed lookup (`undefined`). On failure, the profile still renders but omits the
-public status badge and Claim action; an unavailable status never asserts Unclaimed.
-`ArtistProfileContent` passes the approved-claim flag to `ArtistClaimBadge`
-in the hero’s status slot only when the lookup succeeded. `ClaimButton` retains the separate claim/pending flow
+The claim status comes with the artist (`GET /api/artist/{id}`), so it is never unknown: if the
+request fails, the page shows its error screen. `ArtistProfileContent` passes the approved-claim flag
+to `ArtistClaimBadge` in the hero’s status slot. `ClaimButton` retains the separate claim/pending flow
 and renders nothing for approved claims. The status interaction never starts a
 claim or login. Owner/admin edit checks, routes, persistence, jobs, external
 services and migrations are unchanged.
@@ -342,27 +311,7 @@ only; authentication, routes, persistence, jobs and external services are unchan
 independent of destructive button backgrounds. The shared FormMessage and
 photo/user-name errors therefore keep readable contrast on both dialog surfaces.
 
-## Spotify portraits during provider cooldowns
+## Artist photos
 
-Artist portraits keep the existing preference: saved custom image, Spotify, linked
-Deezer, then the default image. Successful Spotify Web API images use an artist-ID
-cache key, independent of token rotation. Header refresh stays outside the image
-cache so distinct cache misses can share the existing token cache. When headers
-are blocked by a known cooldown, a cached success remains usable, including an
-older image without background revalidation; daily revalidation resumes at expiry.
-Provider failures stay outside the success cache, so cooldown recovery cannot
-leave a cached empty portrait.
-
-Each warm process remembers only observed future Spotify credential cooldowns
-and shares concurrent deadline reads. At expiry it reads the durable row again,
-including extensions made by MusicNerdAPI. An allowed result is never cached;
-cold starts and database failures still fail closed. Portrait reads with a known deadline also skip
-repeated stale-token cache revalidation. Expected cooldowns do not produce
-portrait/token error logs.
-
-The separate public oEmbed fallback retains its 2.5-second timeout and one-day
-successful-response cache. Concurrent requests for the same artist share one
-attempt. Failures back off for 30 seconds per artist in a bounded 1,000-entry
-process-local map, then retry; they are not stored as one-day empty portraits.
-This does not bypass the authenticated Spotify cooldown or introduce database
-writes, research jobs, migrations, or image-preference changes.
+MusicNerdAPI picks the photo for `GET /api/artist/{id}`: the artist's own upload, then Spotify, then
+Deezer, reused for a day. This app shows its default picture when there is none.

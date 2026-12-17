@@ -8,11 +8,8 @@ Feature branches retain Vercel Preview deployments. A merge is not production ap
 
 1. CI tests and builds the merged SHA. Only a push or manual CI run on `main` can release.
 2. The `staging-release` job asks Vercel to build that exact Git SHA in the custom `staging`
-   environment. Before Next.js builds, `verifyBuildStorage.mjs` checks the configured storage
-   URL against the independently configured expected URL hash, then reads the existing
-   staging `vault-files` bucket metadata. A mismatch or failed read fails the build before
-   Vercel can assign its domain. It verifies deployment project, source SHA and environment,
-   then checks the immutable deployment URL's homepage and Web database health, plus
+   environment. It verifies deployment project, source SHA and environment,
+   then checks the immutable deployment URL's homepage, plus
    MusicNerdAPI's staging health. It records the deployment ID, SHA, URL
    and Actions run. Vercel assigns `staging.musicnerd.net` when the staging build becomes Ready; CI verifies
    that alias points to the recorded deployment. A staging smoke failure blocks production.
@@ -24,8 +21,6 @@ Feature branches retain Vercel Preview deployments. A merge is not production ap
 4. After approval, recheck the recorded staging deployment and current main SHA. Vercel builds
    a new candidate with **production** configuration from that same SHA. Automatic production
    domain assignment must remain disabled; the script refuses to build if it is enabled.
-   The build validates production's storage URL identity and credential presence without
-   making a production storage request.
 5. Check the candidate's immutable URL without writes. Recheck main immediately before
    promoting the production candidate. Promotion's successful 201/202 acknowledgement can
    have no response body; accept its HTTP status without parsing JSON. It is not proof that
@@ -59,11 +54,7 @@ Git is part of the transition; merging the workflow alone does not establish a w
   Inspect credentials privately; record only pass/fail and configuration names in public docs.
   Shared provider keys are not proof of isolated databases/auth. No production DB writes.
 - Keep Vercel system environment variables enabled and the Build Command unset or
-  `npm run build`, so the build guard runs with `VERCEL_TARGET_ENV`. Add a Config variable
-  `RELEASE_SUPABASE_URL_SHA256` separately to custom staging and production. Its value is the
-  SHA-256 hex digest of the independently verified canonical `https://<project-ref>.supabase.co`
-  URL (no trailing slash). Do not copy the hash from the URL being tested. Existing storage
-  credentials stay write-only. Feature previews and local stub builds skip this release guard.
+  `npm run build`.
 - The staging domain must have its former `staging` Git-branch assignment removed after a
   known main deployment is healthy. Attach it to the custom `staging` environment, keeping it outside production domain assignment. Test immutable and stable URLs.
 - GitHub Environments `staging-release` and `production-release` accept only branch `main`.
@@ -77,9 +68,8 @@ Git is part of the transition; merging the workflow alone does not establish a w
   can carry broader deployment authority than one environment; protected main and reviewed
   workflow changes remain essential. Configure expiration/rotation with the owner.
 - Repository variables: `VERCEL_PROJECT_ID`, `VERCEL_ORG_ID`. Set `RELEASES_ENABLED=true`
-  only after the API preflight, independently verified resource references, expected URL
-  hashes and staging setup are ready. The first staging build then validates the actual
-  write-only storage configuration before it can become Ready. Until setup passes, CI
+  only after the API preflight, independently verified resource references
+  and staging setup are ready. Until setup passes, CI
   continues but deployment jobs are intentionally skipped.
 - Main rules: one approval, dismiss stale reviews, resolve conversations, require GitHub
   Actions `test` and `build` on an up-to-date branch, squash-only merges.
@@ -129,43 +119,25 @@ work through reviewed PRs to main.
 
 Before enabling releases, run the **Release preflight** workflow manually on reviewed `main`.
 It uses the existing `staging-release` environment secret and refuses other refs/events or
-an enabled release switch. Configure `STAGING_SUPABASE_PROJECT_REF` and
-`PRODUCTION_SUPABASE_PROJECT_REF` as secrets in that GitHub environment, using the privately
-verified intended projects. GitHub prints step environment inputs, so these private identifiers
-must use secret masking even though they are not authentication keys. Keep their values out
-of public docs and logs.
+an enabled release switch.
 
 The preflight makes GET requests only. It checks project/custom-environment/domain/alias
-contracts using the dedicated project-domains endpoint, inspects existing deployments both
-with and without `withGitRepoInfo=true`, and checks unique storage-variable metadata and the
-readable expected URL hashes against the privately verified project references. It never
-requests storage secret values. No objects, deployments, domains or database rows change.
+contracts using the dedicated project-domains endpoint, and inspects existing deployments
+both with and without `withGitRepoInfo=true`. It never reads environment variables.
 
 The first live run on September 22, 2026 confirmed that domain ownership is available from
-the project-domains endpoint while the embedded custom-environment domain check failed. It also
-confirmed that the configured storage variables are write-only secrets. An API preflight
-cannot prove their contents. The Vercel build guard performs that validation inside the
-environment where the secrets are available, without exporting them or changing their type.
+the project-domains endpoint while the embedded custom-environment domain check failed.
 
-The summary contains only named booleans, pending build checks and existing deployment IDs/SHAs. A false result
-blocks readiness; investigate it before enabling releases. Passing authorizes the first
-staging attempt to validate the actual write-only configuration during its build. It proves
-API read access and setup, not deployment-write permission, storage contents or real login.
-The staging build must pass its storage guard and immutable smoke checks before production
-can request approval. Redirects are rejected and storage failures never print provider bodies.
+The summary contains only named booleans and existing deployment IDs/SHAs. A false result
+blocks readiness; investigate it before enabling releases. Passing proves API read access and
+setup, not deployment-write permission or real login. Redirects are rejected.
 The release workflow remains separate and production still requires its own approval.
 
 The Actions job summary and `release-<environment>-<run>-<attempt>` artifact contain only
 release metadata. Inspect the exact deployment and SHA, not merely a reachable stable alias.
-Built-in smoke checks are read-only: the Web candidate's `/` must return 200 with HTML,
-and its uncached `/api/health` must return `{"ok":true,"checks":{"database":true}}`
-after executing `select 1` through Web's own application database connection. Missing
-`SUPABASE_DB_CONNECTION` or a failed query returns 503 with no connection details.
-The production job repeats this check on the staged deployment before creating its
-production candidate, then checks the candidate before promotion. Keep this temporary
-probe until #1627/#1628 remove all Web database consumers; the homepage is a static
-shell and does not establish Web database connectivity.
-MusicNerdAPI's own health for that environment must report `{"status":"ok"}`
+Built-in smoke checks are read-only: the Web candidate's `/` must return 200 with HTML.
+The production job repeats this check on the staged deployment before creating its production
+candidate, then checks the candidate before promotion. MusicNerdAPI's own health for that environment must report `{"status":"ok"}`
 (`https://musicnerd-api-staging.vercel.app/api/health` for staging,
 `https://api.musicnerd.net/api/health` for production). The Vercel bypass credential
 is sent only to the verified immutable Web hostname, never MusicNerdAPI.

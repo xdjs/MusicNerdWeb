@@ -2,16 +2,15 @@
 
 import { useQuery, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import type { User } from '@/server/db/DbTypes';
 import type { ProfileSummary, ProfileUpdate, ProfileArtistsPage } from '@/lib/profile/types';
 import ProfileConcept from './ProfileConcept';
 import ProfileLoading from './ProfileLoading';
 import { readProfileJson as readJson } from '@/lib/profile/readProfileJson';
 import { Button } from '@/components/ui/button';
 import { requestUserApi } from '@/lib/user/requestUserApi';
-import { useMusicNerdUser } from '@/hooks/useMusicNerdUser';
+import { useMusicNerdUser, type MusicNerdUser } from '@/hooks/useMusicNerdUser';
 
-type Account = Pick<User, 'id' | 'username' | 'email' | 'wallet' | 'isAdmin' | 'isWhiteListed' | 'isHidden'> & { usernameNeedsConfirmation?: boolean };
+type Account = Pick<MusicNerdUser, 'id' | 'username' | 'email' | 'wallet' | 'isAdmin' | 'isWhiteListed' | 'isHidden'> & { usernameNeedsConfirmation?: boolean };
 type FeedPage = { items: ProfileUpdate[]; next: number | null; checked: number; unavailable: boolean; unavailableProviders?: Array<'spotify' | 'deezer' | 'inprocess'> | null };
 const providerLabels = { spotify: 'Spotify', deezer: 'Deezer', inprocess: 'In Process' };
 
