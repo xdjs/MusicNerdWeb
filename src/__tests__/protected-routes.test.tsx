@@ -1,13 +1,5 @@
 // @ts-nocheck
-jest.mock('@/server/utils/bio/getPublicSavedBio', () => ({ getPublicSavedBio: jest.fn(async () => {
- const getArtist = jest.requireMock('@/server/utils/queries/artistQueries').getArtistById;
- const row = await getArtist.mock.results.at(-1)?.value;
- return row?.bio?.trim() || null;
-}) }));
-jest.mock('@/server/utils/queries/getTrustedLoreSourceIds', () => ({ getTrustedLoreSourceIds: jest.fn().mockResolvedValue(new Set()) }));
-jest.mock('@/server/utils/artistLinkReview/getHiddenLinkSourceIds',()=>({getHiddenLinkSourceIds:jest.fn().mockResolvedValue([])}));
-jest.mock('@/server/utils/bio/getPublicArtistAbout', () => ({ getPublicArtistAbout: jest.fn().mockResolvedValue(null) }));
-
+jest.mock('@/lib/artistPage/fetchArtistPage', () => ({ fetchArtistPage: jest.fn() }));
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 
@@ -19,23 +11,8 @@ jest.mock('@/server/utils/queries/externalApiQueries', () => ({
 }));
 
 jest.mock('@/server/utils/musicPlatform', () => ({
-    musicPlatformData: {
-        getArtist: jest.fn().mockResolvedValue(null),
-        getArtistImage: jest.fn().mockResolvedValue(null),
-        getArtistPortrait: jest.fn().mockResolvedValue(null),
-    },
     deezerProvider: { getArtist: jest.fn() },
     spotifyProvider: { getArtist: jest.fn() },
-}));
-
-jest.mock('@/server/utils/queries/artistQueries', () => ({
-    getArtistById: jest.fn(),
-    getAllLinks: jest.fn(),
-    getArtistLinks: jest.fn().mockResolvedValue([]),
-}));
-
-jest.mock('@/server/utils/services', () => ({
-    getArtistDetailsText: jest.fn(() => ''),
 }));
 
 const mockRedirect = jest.fn();
@@ -81,25 +58,14 @@ jest.mock('@/app/artist/[id]/_components/AskAboutArtist', () => function AskAbou
 jest.mock('@/hooks/useArtistViewer', () => ({ useArtistViewer: jest.fn(() => ({ user: null, claimStatus: null, addedByCaller: false })) }));
 jest.mock('@/hooks/useArtistEditor', () => ({ useArtistEditor: jest.fn(() => null) }));
 jest.mock('@/hooks/useClaimantOnboarding', () => ({ useClaimantOnboarding: jest.fn(() => null) }));
-jest.mock('@/server/utils/queries/dashboardQueries', () => ({
-    getClaimByArtistId: jest.fn().mockResolvedValue(null),
-    getVaultSourcesByArtistId: jest.fn().mockResolvedValue([]),
-}));
 
 import AddArtistPage from '@/app/add-artist/page';
 import ArtistProfile from '@/app/artist/[id]/page';
-import { getArtistById, getAllLinks } from '@/server/utils/queries/artistQueries';
-import { spotifyProvider, musicPlatformData } from '@/server/utils/musicPlatform';
+import { fetchArtistPage } from '@/lib/artistPage/fetchArtistPage';
+import { artistPage } from '@/test/artistPageFixture';
+import { spotifyProvider } from '@/server/utils/musicPlatform';
 import { useArtistViewer } from '@/hooks/useArtistViewer';
 import { mockMusicNerdUser } from '@/test/__mocks__/useMusicNerdUser';
-
-const mockArtist = {
-    id: 'artist-uuid',
-    name: 'Test Artist',
-    spotify: 'spotify123',
-    bio: null,
-    bandcamp: null,
-};
 
 describe('Protected routes', () => {
     beforeEach(() => {
@@ -132,14 +98,7 @@ describe('Protected routes', () => {
 
     describe('/artist/[id] (publicly accessible)', () => {
         beforeEach(() => {
-            (getArtistById as jest.Mock).mockResolvedValue(mockArtist);
-            (musicPlatformData.getArtist as jest.Mock).mockResolvedValue({
-                platform: 'spotify', platformId: 'spotify123', name: 'Test Artist',
-                imageUrl: null, followerCount: 0, albumCount: 3, genres: [],
-                profileUrl: '', topTrackName: null,
-            });
-            (musicPlatformData.getArtistImage as jest.Mock).mockResolvedValue(null);
-            (getAllLinks as jest.Mock).mockResolvedValue([]);
+            jest.mocked(fetchArtistPage).mockResolvedValue(artistPage());
         });
 
         it('is accessible without authentication', async () => {
@@ -164,7 +123,7 @@ describe('Protected routes', () => {
         });
 
         it('returns 404 for nonexistent artist', async () => {
-            (getArtistById as jest.Mock).mockResolvedValue(null);
+            jest.mocked(fetchArtistPage).mockResolvedValue(null);
             await expect(
                 ArtistProfile({ params: Promise.resolve({ id: 'nonexistent' }) })
             ).rejects.toThrow('NEXT_NOT_FOUND');

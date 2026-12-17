@@ -11,10 +11,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input"
 import { useState, useEffect, useRef } from "react";
-import { Artist } from "@/server/db/DbTypes";
 import { Label } from "@radix-ui/react-label";
 import { useMusicNerdUser } from "@/hooks/useMusicNerdUser";
-import { UrlMap } from "@/server/db/DbTypes";
+import type { ArtistProfile } from "@/lib/artistPage/types";
 import AddArtistDataOptions from "./AddArtistDataOptions";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -42,9 +41,7 @@ import { requestArtistLinkEdit } from "@/lib/artistLinks/requestArtistLinkEdit";
 import { musicNerdApiUrl } from "@/lib/musicNerdApi/musicNerdApiUrl";
 
 type AddArtistDataProps = {
-    artist: Artist;
-    spotifyImg: string;
-    availableLinks: UrlMap[];
+    artist: ArtistProfile;
     isOpenOnLoad: boolean;
     prefillUrl?: string;
     label?: string;
@@ -63,7 +60,7 @@ function promptLogin() {
     return false;
 }
 
-export default function AddArtistData({ artist, availableLinks, isOpenOnLoad = false, prefillUrl, label, directEdit = false, autoApprove = false }: AddArtistDataProps) {
+export default function AddArtistData({ artist, isOpenOnLoad = false, prefillUrl, label, directEdit = false, autoApprove = false }: AddArtistDataProps) {
     const { user, status } = useMusicNerdUser();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -74,7 +71,7 @@ export default function AddArtistData({ artist, availableLinks, isOpenOnLoad = f
     const { toast } = useToast();
 
     // State to hold platform regexes from the backend
-    const [platformRegexes, setPlatformRegexes] = useState<{ siteName: string, regex: string }[]>([]);
+    const [platformRegexes, setPlatformRegexes] = useState<{ siteName: string, regex: string, example: string }[]>([]);
     const [platformRegexStatus, setPlatformRegexStatus] = useState<PlatformRegexStatus>("loading");
 
     // Fetch regexes from the backend on mount
@@ -104,7 +101,7 @@ export default function AddArtistData({ artist, availableLinks, isOpenOnLoad = f
 
     const formSchema = useMemo(() => z.object({
         artistDataUrl: z.string()
-    }), [availableLinks])
+    }), [])
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -156,9 +153,6 @@ export default function AddArtistData({ artist, availableLinks, isOpenOnLoad = f
             `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`,
         );
     }, [artist.id, isOpenOnLoad, prefillUrl, reset, user, status]);
-
-    // Filter out ENS and wallets from display, but keep them in availableLinks for add options
-    const displayLinks = availableLinks.filter(link => link.siteName !== 'ens' && link.siteName !== 'wallets');
 
     async function validateTwitterLink(url: string): Promise<boolean> {
         try {
@@ -376,7 +370,7 @@ export default function AddArtistData({ artist, availableLinks, isOpenOnLoad = f
                                         </p>
                                         <FormMessage />
                                         <AddArtistDataOptions
-                                            availableLinks={displayLinks}
+                                            platforms={platformRegexes}
                                             setOption={(option) => {
                                                 form.setValue("artistDataUrl", option, { shouldDirty: true, shouldValidate: false });
                                                 form.setFocus("artistDataUrl");

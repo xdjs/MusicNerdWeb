@@ -1,6 +1,6 @@
 import { getAccessToken } from '@privy-io/react-auth';
 import { musicNerdApiUrl } from '@/lib/musicNerdApi/musicNerdApiUrl';
-import type { ArtistVaultSource } from '@/server/db/DbTypes';
+import type { ArtistVaultSource } from '@/lib/artistPage/types';
 
 export type ArtistSourcesResult = { success: boolean; error?: string; source?: ArtistVaultSource; warning?: string; count?: number };
 

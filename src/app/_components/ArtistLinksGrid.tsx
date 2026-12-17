@@ -1,14 +1,12 @@
-import type { Artist, UrlMap } from '@/server/db/DbTypes';
-import type { ArtistLink } from '@/server/utils/queries/artistQueries';
+import type { ArtistLink, ArtistProfile } from '@/lib/artistPage/types';
 import { getProfileLinks, orderProfileLinks, type ProfileLink } from '@/lib/artist/artistProfileLinks';
 import SortableArtistLinks from './SortableArtistLinks';
 
 interface ArtistLinksGridProps {
     isMonetized: boolean;
-    artist: Artist;
+    artist: ArtistProfile;
     /** The artist's saved links, as the page read them. */
     artistLinks: ArtistLink[];
-    availableLinks: UrlMap[];
     hasSupplementalLinks?: boolean;
     supplementalLinks?: (ProfileLink & {sourceId?: string})[];
 }

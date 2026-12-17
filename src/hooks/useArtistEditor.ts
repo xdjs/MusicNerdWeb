@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { requestUserApi } from "@/lib/user/requestUserApi";
-import type { ArtistVaultSource } from "@/server/db/DbTypes";
+import type { ArtistVaultSource } from "@/lib/artistPage/types";
 
 /** `GET /api/artist/{id}/editor`: what the claimant or an admin edits on the page. */
 export type ArtistEditor = { bio: string | null; approvedSources: ArtistVaultSource[]; pendingSources: ArtistVaultSource[] };

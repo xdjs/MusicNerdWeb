@@ -1,23 +1,4 @@
 import { absoluteImageUrl } from '@/lib/artist/absoluteImageUrl';
-import { customImageUrl } from '@/lib/artist/customImageUrl';
-
-describe('customImageUrl', () => {
-    it('returns null when the artist has not set one', () => {
-        expect(customImageUrl(null)).toBeNull();
-        expect(customImageUrl(undefined)).toBeNull();
-    });
-
-    it('treats empty and whitespace-only values as unset', () => {
-        // custom_image has historically held '' as well as NULL, so a plain
-        // null-check would hand an empty string on to the <img> tag.
-        expect(customImageUrl('')).toBeNull();
-        expect(customImageUrl('   ')).toBeNull();
-    });
-
-    it('returns the trimmed value when set', () => {
-        expect(customImageUrl('  https://cdn.example/a.png  ')).toBe('https://cdn.example/a.png');
-    });
-});
 
 describe('absoluteImageUrl', () => {
     it('leaves an already-absolute storage URL alone', () => {

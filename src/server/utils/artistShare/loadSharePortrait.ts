@@ -1,12 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import { SUPABASE_URL } from '@/env';
 import { eligibleSharePortrait } from '@/lib/artistShare/eligibleSharePortrait';
 
 /** Bounded, credential-free public image read. Decode before handing data to Satori. */
 export async function loadSharePortrait(value: string | null, artistId: string, closeUp = false): Promise<string | null> {
-    const url = eligibleSharePortrait(value, artistId, SUPABASE_URL);
+    const url = eligibleSharePortrait(value, artistId);
     if (!url) return null;
     const maxBytes = 5 * 1024 * 1024;
     try {

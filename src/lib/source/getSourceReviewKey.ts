@@ -1,4 +1,4 @@
-import type { ArtistVaultSource } from '@/server/db/DbTypes';
+import type { ArtistVaultSource } from '@/lib/artistPage/types';
 
 type ReviewSource = Pick<ArtistVaultSource, 'id' | 'url' | 'type' | 'status' | 'podcastEpisodeKey' | 'publication' | 'updatedAt'>;
 

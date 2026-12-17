@@ -9,7 +9,6 @@ import { getTableColumns, getTableName } from 'drizzle-orm';
 import * as schema from '@/server/db/schema';
 import { db } from '@/server/db/drizzle';
 import { persistArtistBio } from '../bioPersistence';
-import { getTrustedLoreSourceIds } from '../getTrustedLoreSourceIds';
 jest.mock('@/server/db/drizzle', () => ({ db: {} }));
 jest.mock('@/env', () => ({ SUPABASE_URL: 'https://example.supabase.co' }));
 const { PGlite } = process.getBuiltinModule('module').createRequire(__filename)('@electric-sql/pglite');
@@ -70,21 +69,6 @@ beforeEach(async () => {
     await client.query('INSERT INTO artist_vault_sources(id,artist_id,activity_id,origin,status,file_path) VALUES($1,$2,$3,$4,$5,$6)', [source,artist,activity,'upload','approved',`${artist}/trusted.pdf`]);
     await client.query('INSERT INTO retained_versions VALUES($1,$2)', [source,'history']);
 });
-
-
-it('keeps trusted inherited Lore publicly eligible, with privacy/moderation overrides',async()=>{
- await client.exec("update artist_vault_sources set publication='inherit'");
- expect(await getTrustedLoreSourceIds(artist)).toEqual(new Set([source]));
- await client.exec("update artist_vault_sources set publication='private'");
- expect(await getTrustedLoreSourceIds(artist)).toEqual(new Set());
- await client.exec("update artist_vault_sources set publication='inherit',status='rejected'");
- expect(await getTrustedLoreSourceIds(artist)).toEqual(new Set());
-});
-it('does not infer public trust from mismatched or missing original evidence',async()=>{
- await client.exec("update artist_vault_sources set publication='inherit';update artist_activity_events set source_id=null");
- expect(await getTrustedLoreSourceIds(artist)).toEqual(new Set());
-});
-
 
 it('fenced real saves preserve history and enforce claim authorization', async () => {
     const auth={userId:owner,expectedClaimId:claim};
