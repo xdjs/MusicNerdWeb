@@ -1315,8 +1315,8 @@ export const catalogLinkDisconnects = pgSchema("musicnerd_private").table("catal
   check("catalog_link_disconnects_authorization_mode_check", sql`${table.authorizationMode} IN ('owner', 'contributor')`),
   check("catalog_disconnect_mapping_snapshot", sql`${table.mappingSnapshot} IS NULL OR (jsonb_typeof(${table.mappingSnapshot}) = 'object' AND ${table.mappingSnapshot}->>'artist_id' = ${table.artistId}::text AND ${table.mappingSnapshot}->>'platform' = ${table.platform} AND ${table.mappingSnapshot}->>'platform_id' = ${table.oldValue} AND ${table.mappingSnapshot}->>'id' IS NOT NULL)`),
 ]).enableRLS();
-
-// Evidence is never part of the public artist/history row shape.
+export * from "./articleSchema";
+export * from "./articleContentSchema";
 export const mnPrivate = pgSchema("mn_private");
 export const artistBioProvenance = mnPrivate.table("artist_bio_provenance", {
     artistId: uuid("artist_id").primaryKey().references(() => artists.id, { onDelete: "cascade" }),
