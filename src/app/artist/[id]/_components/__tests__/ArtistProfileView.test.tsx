@@ -20,7 +20,7 @@ jest.mock('../onboarding/ProfileTourPreview', () => function ProfileTourPreview(
 jest.mock('../onboarding/ApiInterview', () => function ApiInterview() { return <button>Interview</button>; });
 
 const artist = { id: 'artist-1', name: 'Bio Ritmo', bio: null };
-const publicContent = { artist, isClaimed: true, isPending: false, approvedSources: [{ id: 'public' }], imageUrl: '/a.jpg', platformImage: null, artistLinks: [], urlMapList: [], latest: null };
+const publicContent = { artist, isClaimed: true, isPending: false, approvedSources: [{ id: 'public' }], imageUrl: '/a.jpg', hasPortrait: true, artistLinks: [], latest: null };
 const viewAs = (user, claimStatus = null, addedByCaller = false) => jest.mocked(useArtistViewer).mockReturnValue({ user: user && { ...mockMusicNerdUser, ...user }, claimStatus, addedByCaller });
 const renderView = (props = {}) => render(<ArtistProfileView content={publicContent} tourPreview={false} hasSupportLinks={false} researchLinks={['bandcamp']} watchDirectory={null} {...props} />);
 const lastContent = () => content.mock.calls.at(-1)[0];

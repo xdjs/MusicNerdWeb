@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import SourcePublicationControl from '../SourcePublicationControl';
 import { EditModeContext } from '@/app/_components/EditModeContext';
 import { setLoreSourcePublication } from '@/lib/source/setLoreSourcePublication';
-import type { ArtistVaultSource } from '@/server/db/DbTypes';
+import type { ArtistVaultSource } from '@/lib/artistPage/types';
 const invalidateQueries = jest.fn();
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries }) }));
 jest.mock('@/lib/source/setLoreSourcePublication', () => ({ setLoreSourcePublication: jest.fn() }));

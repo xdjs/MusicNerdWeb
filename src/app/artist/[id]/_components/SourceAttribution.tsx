@@ -1,4 +1,4 @@
-import type { ArtistVaultSource } from '@/server/db/DbTypes';
+import type { ArtistVaultSource } from '@/lib/artistPage/types';
 
 export default function SourceAttribution({ source }: { source: ArtistVaultSource }) {
   const name = source.contributorName?.trim() || 'a contributor';

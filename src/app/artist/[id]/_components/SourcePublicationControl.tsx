@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { EditModeContext } from '@/app/_components/EditModeContext';
 import { setLoreSourcePublication, type LoreSourcePublication } from '@/lib/source/setLoreSourcePublication';
 import { Button } from '@/components/ui/button';
-import type { ArtistVaultSource } from '@/server/db/DbTypes';
+import type { ArtistVaultSource } from '@/lib/artistPage/types';
 
 /** Shown only to administrators; MusicNerdAPI independently authorizes every decision. */
 export default function SourcePublicationControl({ source }: { source: ArtistVaultSource }) {

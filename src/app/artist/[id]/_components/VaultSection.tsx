@@ -18,7 +18,7 @@ import ResearchDiscoveryReview from "./ResearchDiscoveryReview";
 import TrustedLoreUpload from "./TrustedLoreUpload";
 import SuggestLoreSource from "./SuggestLoreSource";
 import { Button } from "@/components/ui/button";
-import type { ArtistVaultSource } from "@/server/db/DbTypes";
+import type { ArtistVaultSource } from "@/lib/artistPage/types";
 
 interface VaultSectionProps {
   children?: ReactNode;

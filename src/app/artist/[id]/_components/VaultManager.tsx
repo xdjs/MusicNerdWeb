@@ -17,7 +17,7 @@ import { searchArtistSources } from "@/lib/source/searchArtistSources";
 import { useQueryClient } from "@tanstack/react-query";
 import { requestArtistSources } from "@/lib/source/requestArtistSources";
 import { SOURCE_TYPE_COLORS, type SourceType } from "@/lib/source/sourceTypes";
-import type { ArtistVaultSource } from "@/server/db/DbTypes";
+import type { ArtistVaultSource } from "@/lib/artistPage/types";
 import { MAX_VAULT_FILE_BYTES, VAULT_UPLOAD_LIMIT_LABEL } from '@/lib/vaultUpload';
 import { requestVaultUpload } from '@/lib/source/requestVaultUpload';
 import { trackEvent } from '@/lib/analytics/trackEvent';

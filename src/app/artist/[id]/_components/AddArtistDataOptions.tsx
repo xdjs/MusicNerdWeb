@@ -2,16 +2,15 @@
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button"
-import { UrlMap } from "@/server/db/DbTypes";
 import { TIPS_BUTTON_LABEL } from "@/lib/linkSubmissionMessages";
 import { isLinkTarget } from "@/lib/isLinkTarget";
 
-export default function AddArtistDataOptions({ availableLinks, setOption }: { availableLinks: UrlMap[], setOption: (option: string) => void }) {
+export default function AddArtistDataOptions({ platforms, setOption }: { platforms: { siteName: string; example: string }[], setOption: (option: string) => void }) {
     const [isOpen, setIsOpen] = useState(false);
     const examplesId = useId();
-    const sortedLinks = [...availableLinks]
+    const sortedLinks = platforms
         .filter(isLinkTarget)
-        .sort((a, b) => (a.example || "").localeCompare(b.example || ""));
+        .sort((a, b) => a.example.localeCompare(b.example));
 
     return (
         <div>
@@ -37,7 +36,7 @@ export default function AddArtistDataOptions({ availableLinks, setOption }: { av
                                 ? 'open.spotify.com/artist/ARTIST_ID'
                                 : link.example.replace(/^(?:https?:\/\/)?(?:www\.)?/, '');
                             return (
-                                <li key={link.id}>
+                                <li key={link.siteName}>
                                     <button
                                         type="button"
                                         className="min-h-11 w-full rounded-lg px-2 py-2 text-left text-sm text-foreground [overflow-wrap:anywhere] hover:bg-black/5 dark:hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pastypink"
