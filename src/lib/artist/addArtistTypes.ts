@@ -1,4 +1,4 @@
-import type { MusicPlatform } from '@/server/utils/musicPlatform/types';
+import type { MusicPlatform } from '@/lib/musicPlatform/types';
 
 /** An artist already in the directory, offered instead of adding another. */
 export type AddArtistCandidate = {

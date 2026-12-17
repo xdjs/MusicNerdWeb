@@ -1,7 +1,7 @@
 import { getAccessToken } from '@privy-io/react-auth';
 import { musicNerdApiUrl } from '@/lib/musicNerdApi/musicNerdApiUrl';
 import type { AddArtistOptions, AddArtistResp } from '@/lib/artist/addArtistTypes';
-import type { MusicPlatform } from '@/server/utils/musicPlatform/types';
+import type { MusicPlatform } from '@/lib/musicPlatform/types';
 
 const UNAUTHENTICATED: AddArtistResp = { status: 'error', code: 'UNAUTHENTICATED', message: 'Please log in to add artists' };
 
