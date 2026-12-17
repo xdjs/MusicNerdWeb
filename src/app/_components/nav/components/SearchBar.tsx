@@ -15,7 +15,7 @@ import { useMusicNerdUser } from "@/hooks/useMusicNerdUser";
 import { requestAddArtist } from "@/lib/artist/requestAddArtist";
 import { isDevMode } from "@/lib/dev-mode";
 import DuplicateArtistChoice, { type DuplicateArtistCandidate, type SelectedArtistContext } from "@/app/_components/DuplicateArtistChoice";
-import type { MusicPlatform } from "@/server/utils/musicPlatform";
+import type { MusicPlatform } from "@/lib/musicPlatform/types";
 import { requestLogin } from "@/app/_components/nav/components/requestLogin";
 import { trackEvent } from "@/lib/analytics/trackEvent";
 import { trackAddArtistResult } from "@/lib/analytics/trackAddArtistResult";

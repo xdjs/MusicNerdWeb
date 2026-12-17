@@ -10,10 +10,7 @@ jest.mock('@/server/utils/queries/externalApiQueries', () => ({
     getNumberOfSpotifyReleases: jest.fn(),
 }));
 
-jest.mock('@/server/utils/musicPlatform', () => ({
-    deezerProvider: { getArtist: jest.fn() },
-    spotifyProvider: { getArtist: jest.fn() },
-}));
+jest.mock('@/lib/musicPlatform/fetchPlatformArtist', () => ({ fetchPlatformArtist: jest.fn() }));
 
 const mockRedirect = jest.fn();
 const mockNotFound = jest.fn(() => { throw new Error('NEXT_NOT_FOUND'); });
@@ -63,7 +60,7 @@ import AddArtistPage from '@/app/add-artist/page';
 import ArtistProfile from '@/app/artist/[id]/page';
 import { fetchArtistPage } from '@/lib/artistPage/fetchArtistPage';
 import { artistPage } from '@/test/artistPageFixture';
-import { spotifyProvider } from '@/server/utils/musicPlatform';
+import { fetchPlatformArtist } from '@/lib/musicPlatform/fetchPlatformArtist';
 import { useArtistViewer } from '@/hooks/useArtistViewer';
 import { mockMusicNerdUser } from '@/test/__mocks__/useMusicNerdUser';
 
@@ -74,7 +71,7 @@ describe('Protected routes', () => {
 
     describe('/add-artist (sign-in is asked for on Add, in the browser)', () => {
         beforeEach(() => {
-            (spotifyProvider.getArtist as jest.Mock).mockResolvedValue({
+            jest.mocked(fetchPlatformArtist).mockResolvedValue({
                 platform: 'spotify', platformId: 'some-id', name: 'New Artist',
                 imageUrl: null, followerCount: 0, albumCount: 0, genres: [],
                 profileUrl: '', topTrackName: null,

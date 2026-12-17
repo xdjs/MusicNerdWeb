@@ -1,4 +1,4 @@
-import { deezerProvider, spotifyProvider } from "@/server/utils/musicPlatform";
+import { fetchPlatformArtist } from "@/lib/musicPlatform/fetchPlatformArtist";
 import AddArtistContent from "./_components/AddArtistContent";
 
 export default async function AddArtistPage({
@@ -20,13 +20,17 @@ export default async function AddArtistPage({
         );
     }
 
-    const provider = platform === 'deezer' ? deezerProvider : spotifyProvider;
-    const artistData = await provider.getArtist(platformId);
+    let unavailable = false;
+    const artistData = await fetchPlatformArtist(platform, platformId).catch(error => {
+        console.error("[add-artist]", error);
+        unavailable = true;
+        return null;
+    });
 
     if (!artistData) {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-                <div className="text-red-500 text-xl">Could not find artist on {platform}</div>
+                <div className="text-red-500 text-xl">{unavailable ? `Could not reach ${platform}. Please try again later.` : `Could not find artist on ${platform}`}</div>
             </div>
         );
     }

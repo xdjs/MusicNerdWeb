@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { requestAddArtist } from "@/lib/artist/requestAddArtist";
 import { useMusicNerdUser } from "@/hooks/useMusicNerdUser";
-import type { MusicPlatform, MusicPlatformArtist } from "@/server/utils/musicPlatform";
+import type { MusicPlatform, MusicPlatformArtist } from "@/lib/musicPlatform/types";
 import DuplicateArtistChoice, { type DuplicateArtistCandidate } from "@/app/_components/DuplicateArtistChoice";
 import { requestLogin } from "@/app/_components/nav/components/requestLogin";
 
