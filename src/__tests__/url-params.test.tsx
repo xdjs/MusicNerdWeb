@@ -2,10 +2,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 
-jest.mock('@/server/utils/musicPlatform', () => ({
-    deezerProvider: { getArtist: jest.fn() },
-    spotifyProvider: { getArtist: jest.fn() },
-}));
+jest.mock('@/lib/musicPlatform/fetchPlatformArtist', () => ({ fetchPlatformArtist: jest.fn() }));
 
 const mockRedirect = jest.fn();
 jest.mock('next/navigation', () => ({
@@ -23,7 +20,7 @@ jest.mock('@/app/add-artist/_components/AddArtistContent', () =>
 );
 
 import AddArtistPage from '@/app/add-artist/page';
-import { deezerProvider, spotifyProvider } from '@/server/utils/musicPlatform';
+import { fetchPlatformArtist } from '@/lib/musicPlatform/fetchPlatformArtist';
 
 const mockPlatformArtist = {
     platform: 'spotify',
@@ -40,13 +37,7 @@ const mockPlatformArtist = {
 describe('AddArtistPage URL parameter handling', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        (spotifyProvider.getArtist as jest.Mock).mockResolvedValue(mockPlatformArtist);
-        (deezerProvider.getArtist as jest.Mock).mockResolvedValue({
-            ...mockPlatformArtist,
-            platform: 'deezer',
-            platformId: '12345',
-            profileUrl: 'https://www.deezer.com/artist/12345',
-        });
+        jest.mocked(fetchPlatformArtist).mockResolvedValue(mockPlatformArtist);
     });
 
     it('renders AddArtistContent when spotify param is present', async () => {
@@ -56,9 +47,9 @@ describe('AddArtistPage URL parameter handling', () => {
         expect(screen.getByText('Taylor Swift')).toBeInTheDocument();
     });
 
-    it('calls spotifyProvider.getArtist with the correct ID', async () => {
+    it('asks Spotify for the artist', async () => {
         await AddArtistPage({ searchParams: Promise.resolve({ spotify: 'ts-id' }) });
-        expect(spotifyProvider.getArtist).toHaveBeenCalledWith('ts-id');
+        expect(fetchPlatformArtist).toHaveBeenCalledWith('spotify', 'ts-id');
     });
 
     it('renders AddArtistContent when deezer param is present', async () => {
@@ -67,9 +58,9 @@ describe('AddArtistPage URL parameter handling', () => {
         expect(screen.getByTestId('add-artist-content')).toBeInTheDocument();
     });
 
-    it('calls deezerProvider.getArtist with the correct ID', async () => {
+    it('asks Deezer for the artist', async () => {
         await AddArtistPage({ searchParams: Promise.resolve({ deezer: '12345' }) });
-        expect(deezerProvider.getArtist).toHaveBeenCalledWith('12345');
+        expect(fetchPlatformArtist).toHaveBeenCalledWith('deezer', '12345');
     });
 
     it('shows "No artist ID provided" when no platform param is present', async () => {
@@ -78,16 +69,23 @@ describe('AddArtistPage URL parameter handling', () => {
         expect(screen.getByText('No artist ID provided')).toBeInTheDocument();
     });
 
-    it('shows error when provider returns null', async () => {
-        (spotifyProvider.getArtist as jest.Mock).mockResolvedValue(null);
+    it('says when the platform has no such artist', async () => {
+        jest.mocked(fetchPlatformArtist).mockResolvedValue(null);
         const jsx = await AddArtistPage({ searchParams: Promise.resolve({ spotify: 'bad-id' }) });
         render(jsx as React.ReactElement);
         expect(screen.getByText('Could not find artist on spotify')).toBeInTheDocument();
     });
 
-    it('does not call providers when no params present', async () => {
+    it('asks to try later when the platform cannot be reached', async () => {
+        const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+        jest.mocked(fetchPlatformArtist).mockRejectedValue(new Error('503'));
+        render(await AddArtistPage({ searchParams: Promise.resolve({ spotify: 'ts-id' }) }));
+        expect(screen.getByText('Could not reach spotify. Please try again later.')).toBeInTheDocument();
+        log.mockRestore();
+    });
+
+    it('does not ask a platform when no params present', async () => {
         await AddArtistPage({ searchParams: Promise.resolve({}) });
-        expect(spotifyProvider.getArtist).not.toHaveBeenCalled();
-        expect(deezerProvider.getArtist).not.toHaveBeenCalled();
+        expect(fetchPlatformArtist).not.toHaveBeenCalled();
     });
 });
