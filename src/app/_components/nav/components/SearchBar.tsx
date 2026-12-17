@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useDebounce } from 'use-debounce';
 import { useSearchParams } from 'next/navigation'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { Artist } from '@/server/db/DbTypes';
 import styles from '../../HomePageSplash.module.css';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from '@/components/ui/input';
@@ -32,7 +31,17 @@ const queryClient = new QueryClient({
     },
 })
 
-interface SearchResult extends Artist {
+interface SearchResult {
+  /** Null for an artist who isn't in Music Nerd yet. */
+  id: string | null;
+  name: string | null;
+  bandcamp?: string | null;
+  youtube?: string | null;
+  youtubechannel?: string | null;
+  instagram?: string | null;
+  x?: string | null;
+  facebook?: string | null;
+  tiktok?: string | null;
   isExternalOnly?: boolean;
   imageUrl?: string | null;
   platformId?: string;

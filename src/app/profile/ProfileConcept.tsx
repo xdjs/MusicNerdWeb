@@ -17,7 +17,7 @@ import { ArrowUpRight, Camera, Check, Clock, KeyRound, Pencil, Plus, Search } fr
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import type { User } from '@/server/db/DbTypes';
+import type { MusicNerdUser } from '@/hooks/useMusicNerdUser';
 import LatestCards from '@/app/artist/[id]/_components/LatestCards';
 import type { ArtistLatestItem } from '@/lib/artist/artistLatest';
 import UserEntriesTable, { type UserEntry } from './UserEntriesTable';
@@ -49,7 +49,7 @@ const sampleUpdates: PreviewUpdate[] = [
 ];
 
 /** Shared profile presentation. The live adapter supplies all account data and mutations. */
-export default function ProfileConcept({ user, showcase = false, apiPrototype = false, initialApiTab = false, emptyPreview = false, emptyCollection = false, live }: { user: Pick<User, 'id' | 'email' | 'wallet' | 'isAdmin' | 'isWhiteListed' | 'isHidden'>; showcase?: boolean; apiPrototype?: boolean; initialApiTab?: boolean; emptyPreview?: boolean; emptyCollection?: boolean; live?: LiveProfileModel }) {
+export default function ProfileConcept({ user, showcase = false, apiPrototype = false, initialApiTab = false, emptyPreview = false, emptyCollection = false, live }: { user: Pick<MusicNerdUser, 'id' | 'email' | 'wallet' | 'isAdmin' | 'isWhiteListed' | 'isHidden'>; showcase?: boolean; apiPrototype?: boolean; initialApiTab?: boolean; emptyPreview?: boolean; emptyCollection?: boolean; live?: LiveProfileModel }) {
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [sharingLink, setSharingLink] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);

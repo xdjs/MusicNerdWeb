@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -13,22 +12,17 @@ export async function runPreflight({ env = process.env, fetchFn = fetch,
 } = {}) {
   const checks = {}, deployments = {};
   const finish = () => {
-    const report = { ok: Object.values(checks).every(Boolean), checks, deployments,
-      pending: ['staging-build-storage-validation', 'production-build-storage-identity'] };
+    const report = { ok: Object.values(checks).every(Boolean), checks, deployments };
     record(report);
     return report;
   };
   const shaPattern = /^[a-f0-9]{40}$/;
-  const idPattern = /^[A-Za-z0-9_-]+$/;
   checks.context = env.GITHUB_REPOSITORY === 'xdjs/MusicNerdWeb' &&
     env.GITHUB_REF === 'refs/heads/main' && env.GITHUB_EVENT_NAME === 'workflow_dispatch' &&
     env.RELEASES_ENABLED === 'false' && shaPattern.test(env.GITHUB_SHA || '') &&
     /^prj_[A-Za-z0-9]+$/.test(env.VERCEL_PROJECT_ID || '') &&
     /^team_[A-Za-z0-9]+$/.test(env.VERCEL_ORG_ID || '') &&
-    Boolean(env.VERCEL_TOKEN && env.GH_TOKEN) &&
-    /^[a-z0-9]{20}$/.test(env.STAGING_SUPABASE_PROJECT_REF || '') &&
-    /^[a-z0-9]{20}$/.test(env.PRODUCTION_SUPABASE_PROJECT_REF || '') &&
-    env.STAGING_SUPABASE_PROJECT_REF !== env.PRODUCTION_SUPABASE_PROJECT_REF;
+    Boolean(env.VERCEL_TOKEN && env.GH_TOKEN);
   if (!checks.context) return finish();
 
   // Never include exceptions, response bodies, URLs or secret values in the report.
@@ -82,23 +76,6 @@ export async function runPreflight({ env = process.env, fetchFn = fetch,
       ...(checks[`${name}EnrichedGitSource`] ? { sha: enriched.gitSource.sha } : {}) };
   }
 
-  const metadata = await vercel('environmentMetadataAccess', `/v10/projects/${env.VERCEL_PROJECT_ID}/env`);
-  const entries = Array.isArray(metadata?.envs) ? metadata.envs : [];
-  for (const [name, ref, predicate] of [
-    ['staging', env.STAGING_SUPABASE_PROJECT_REF, e => e.customEnvironmentIds?.includes(stage.id)],
-    ['production', env.PRODUCTION_SUPABASE_PROJECT_REF, e => Array.isArray(e.target) ? e.target.includes('production') : e.target === 'production'],
-  ]) {
-    for (const key of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RELEASE_SUPABASE_URL_SHA256']) {
-      const matching = entries.filter(e => e.key === key && !e.gitBranch && predicate(e));
-      const unique = matching.length === 1 && idPattern.test(matching[0].id || '');
-      checks[`${name}${key}Unique`] = unique;
-      if (key !== 'RELEASE_SUPABASE_URL_SHA256') continue;
-      const config = unique ? await vercel(`${name}ExpectedHashRead`,
-        `/v1/projects/${env.VERCEL_PROJECT_ID}/env/${matching[0].id}`) : null;
-      const expected = createHash('sha256').update(`https://${ref}.supabase.co`).digest('hex');
-      checks[`${name}ExpectedStorageHash`] = config?.value === expected;
-    }
-  }
   // All resource identifiers/values above stay in memory; only whitelist-shaped evidence leaves.
   return finish();
 }

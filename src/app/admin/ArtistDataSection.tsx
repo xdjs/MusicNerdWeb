@@ -11,7 +11,7 @@ import type {
   ArtistLinkCoverageItem,
   CompletenessBucket,
   EnrichmentReadiness,
-} from "@/server/utils/queries/artistDataQueries";
+} from "./artistDataTypes";
 
 // --- Reusable coverage card grid ---
 

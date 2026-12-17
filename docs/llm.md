@@ -1,5 +1,8 @@
 # LLM calls — contract
 
+> **2026-12-17 (#1628):** the app no longer calls a model. Every call site below now runs in
+> MusicNerdAPI; only `generateText.ts` and `models.ts` remain here, for the on-demand eval.
+
 Every model call in this app goes through [Vercel AI Gateway](https://vercel.com/docs/ai-gateway)
 using the [AI SDK](https://ai-sdk.dev/docs). There is no direct Gemini or OpenAI client.
 This is the contract for those calls: which sites exist, what each one must preserve, how a
