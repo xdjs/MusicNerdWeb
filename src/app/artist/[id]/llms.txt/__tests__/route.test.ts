@@ -1,106 +1,35 @@
-// @ts-nocheck
-/**
- * The public door onto the knowledge document.
- *
- * The point of the route is that it has NO auth check, which is exactly the
- * kind of thing that gets "tidied" back in later by someone copying the export
- * route next door. These tests fail if that happens.
- */
-import { jest } from '@jest/globals';
-
-const getLoreClaimGeneration = jest.fn();
-jest.mock('@/server/utils/queries/lorePersistence', () => ({ getLoreClaimGeneration: (...a) => getLoreClaimGeneration(...a) }));
-const getPublicArtistDoc = jest.fn();
-const getArtistById = jest.fn();
-
-jest.mock('@/server/utils/artistDoc/getPublicArtistDoc', () => ({ getPublicArtistDoc: (...a) => getPublicArtistDoc(...a) }));
-jest.mock('@/server/utils/queries/artistQueries', () => ({ getArtistById: (...a) => getArtistById(...a) }));
+/** @jest-environment node */
+import { GET } from '../route';
 
 const ID = '11111111-1111-1111-1111-111111111111';
+const originalFetch = global.fetch;
+const get = () => GET(new Request(`https://musicnerd.net/artist/${ID}/llms.txt`), { params: Promise.resolve({ id: ID }) });
+afterEach(() => { global.fetch = originalFetch; });
 
-async function get(id = ID) {
-    const { GET } = await import('../route');
-    return GET(new Request(`https://musicnerd.net/artist/${id}/llms.txt`), { params: Promise.resolve({ id }) });
-}
-
-describe('GET /artist/[id]/llms.txt', () => {
-    beforeEach(() => {
-        jest.resetModules();
-        getLoreClaimGeneration.mockResolvedValue('approved-claim');
-        getPublicArtistDoc.mockReset();
-        getArtistById.mockReset();
-        getArtistById.mockResolvedValue({ id: ID, name: 'Tom Vek' });
+it('serves the document to anyone, uncached and indexable', async () => {
+    global.fetch = jest.fn().mockResolvedValue(new Response('# Tom Vek\n\nHe self-releases everything[1].'));
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('# Tom Vek\n\nHe self-releases everything[1].');
+    expect(Object.fromEntries(res.headers)).toMatchObject({
+        'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'private, no-store', 'x-robots-tag': 'index, follow',
     });
-
-    it('serves the document to nobody in particular — no session required', async () => {
-        getPublicArtistDoc.mockResolvedValue({
-            content: 'He self-releases everything[1].',
-            sources: [{ id: 1, kind: 'vault', label: 'Interview', url: 'https://example.com/i', publishedAt: '2024-03-02T00:00:00Z' }],
-            updatedAt: '2026-09-03T10:00:00Z',
-        });
-
-        const res = await get();
-        expect(res.status).toBe(200);
-        expect(res.headers.get('Content-Type')).toContain('text/markdown');
-        // Not a download: an attachment makes a crawler save a file rather
-        // than read a page.
-        expect(res.headers.get('Content-Disposition')).toBeNull();
-
-        const body = await res.text();
-        expect(body).toContain('# Tom Vek');
-        expect(body).toContain('He self-releases everything[1].');
-        // The citation resolves inside the same file — the whole point.
-        expect(body).toContain('1. Interview (2024-03-02) — https://example.com/i');
-    });
-
-    it('says how stale it is, because a crawler cannot tell', async () => {
-        getPublicArtistDoc.mockResolvedValue({ content: 'x', sources: [], updatedAt: '2026-09-03T10:00:00Z' });
-        expect(await (await get()).text()).toContain('last updated 2026-09-03');
-    });
-
-    it('404s rather than serving an empty document', async () => {
-        // A crawler that caches a blank page does not come back for the real one.
-        getPublicArtistDoc.mockResolvedValue({ content: '', sources: [] });
-        const res = await get();
-        expect(res.status).toBe(404);
-        expect(await res.text()).toContain('No knowledge document');
-    });
-
-    it('404s a malformed id without touching the database', async () => {
-        // artists.id is a uuid column and getArtistById rethrows on a syntax
-        // error, so an unchecked bad id answered 503 — inviting a crawler to
-        // retry a URL that can never work.
-        const res = await get('not-a-uuid');
-        expect(res.status).toBe(404);
-        expect(getArtistById).not.toHaveBeenCalled();
-    });
-
-    it('404s for an artist that does not exist', async () => {
-        getArtistById.mockResolvedValue(null);
-        expect((await get('22222222-2222-2222-2222-222222222222')).status).toBe(404);
-    });
-
-    it('answers 503 on a failed read, not a cacheable 404', async () => {
-        // The distinction matters: 404 tells a crawler to stop asking. This
-        // uses the STRICT read precisely so a database blip cannot be mistaken
-        // for "this artist has no document".
-        getPublicArtistDoc.mockRejectedValue(new Error('db down'));
-        expect((await get()).status).toBe(503);
-    });
+    expect(fetch).toHaveBeenCalledWith(`https://musicnerd-api-staging.vercel.app/api/artist/${ID}/llms.txt`, expect.objectContaining({ credentials: 'omit', cache: 'no-store' }));
 });
 
-it('hides prepared documents before claim and does not cache across claim transitions', async () => {
-  getLoreClaimGeneration.mockResolvedValueOnce(null);
-  getPublicArtistDoc.mockClear();
-  const res = await get();
-  expect(res.status).toBe(404);
-  expect(res.headers.get('Cache-Control')).toBe('private, no-store');
-  expect(getPublicArtistDoc).not.toHaveBeenCalled();
+it('is a 404, never an empty page, when there is no public document', async () => {
+    global.fetch = jest.fn().mockResolvedValue(new Response('Not found\n', { status: 404 }));
+    const res = await get();
+    expect(res.status).toBe(404);
+    expect(res.headers.get('x-robots-tag')).toBeNull();
 });
 
-it('does not serve a saved document the public reader found stale or private', async () => {
-  getLoreClaimGeneration.mockResolvedValue('approved-claim');
-  getArtistById.mockResolvedValue({id:ID,name:'Artist'});
-  getPublicArtistDoc.mockResolvedValue(null);
-  expect((await get()).status).toBe(404);
+it.each([
+    ['refuses', () => Promise.resolve(new Response('', { status: 503 }))],
+    ['is unreachable', () => Promise.reject(new Error('network'))],
+])('is a 503, not a 404, when the API %s', async (_name, answer) => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    global.fetch = jest.fn().mockImplementation(answer);
+    expect((await get()).status).toBe(503);
+    log.mockRestore();
 });
