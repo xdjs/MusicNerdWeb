@@ -13,32 +13,28 @@
  */
 import { jest } from '@jest/globals';
 
+const directory = jest.fn();
+jest.mock('@/lib/artistDirectory/fetchArtistDirectory', () => ({ fetchArtistDirectory: (...a) => directory(...a) }));
+
 describe('sitemap', () => {
     beforeEach(() => { jest.resetModules(); });
 
-    /** Answers by which query it is, not by call order — `sitemap()` asks only
-     *  for pages and `generateSitemaps()` asks only for the count. */
-    async function load(rows, count = Array.isArray(rows) ? rows.length : 0) {
-        const { db } = await import('@/server/db/drizzle');
-        db.execute = typeof rows === 'function' ? rows : jest.fn(async (q) =>
-            JSON.stringify(q).includes('count(*)') ? { rows: [{ n: count }] } : { rows });
+    async function load(artists, total = artists.length) {
+        directory.mockReset().mockResolvedValue({ total, artists });
         return import('../sitemap');
     }
 
     it('lists every artist, with no bar on what is on the page', async () => {
-        const { default: sitemap } = await load([{ id: 'a1', updated_at: '2026-08-20T00:00:00Z' }, { id: 'a2', updated_at: null }]);
+        const { default: sitemap } = await load([{ id: 'a1', updatedAt: '2026-08-20T00:00:00Z' }, { id: 'a2', updatedAt: '2026-08-21T00:00:00Z' }]);
         const urls = (await sitemap({ id: 0 })).map(e => e.url);
         expect(urls).toContain('https://musicnerd.net/artist/a1');
         expect(urls).toContain('https://musicnerd.net/artist/a2');
     });
 
-    it('carries what we last knew, and does not invent it', async () => {
-        const { default: sitemap } = await load([{ id: 'a1', updated_at: '2026-08-20T00:00:00Z' }, { id: 'a2', updated_at: null }]);
+    it('carries when each artist last changed', async () => {
+        const { default: sitemap } = await load([{ id: 'a1', updatedAt: '2026-08-20T00:00:00Z' }, { id: 'a2', updatedAt: '2026-08-21T00:00:00Z' }]);
         const out = await sitemap({ id: 0 });
         expect(out.find(e => e.url.endsWith('a1')).lastModified).toEqual(new Date('2026-08-20T00:00:00Z'));
-        // Omitted rather than faked as "now", which would claim every page
-        // changed on every build.
-        expect(out.find(e => e.url.endsWith('a2')).lastModified).toBeUndefined();
     });
 
     it('splits into enough chunks to stay under the 50,000 limit', async () => {
@@ -56,7 +52,7 @@ describe('sitemap', () => {
     });
 
     it('puts the pages that are not artists in the first chunk only', async () => {
-        const { default: sitemap } = await load([{ id: 'a1', updated_at: null }]);
+        const { default: sitemap } = await load([{ id: 'a1', updatedAt: '2026-08-21T00:00:00Z' }]);
         expect((await sitemap({ id: 0 })).map(e => e.url)).toContain('https://musicnerd.net/');
         expect((await sitemap({ id: 1 })).map(e => e.url)).not.toContain('https://musicnerd.net/');
     });
@@ -76,22 +72,17 @@ describe('sitemap', () => {
         expect(urls).toEqual(expect.arrayContaining(['https://musicnerd.net/', 'https://musicnerd.net/terms', 'https://musicnerd.net/privacy']));
     });
 
-    it('windows by id rather than by date, so a chunk means the same thing twice', async () => {
-        // Ordering by updated_at would shuffle artists between chunks whenever
-        // anything changed, handing a crawler a different set of pages at the
-        // same url and making it re-read all of them forever.
-        const execute = jest.fn(async () => ({ rows: [{ n: 0 }] }));
-        const { default: sitemap } = await load(execute);
+    it('asks for its own window of the directory', async () => {
+        const { default: sitemap } = await load([]);
         await sitemap({ id: 2 });
-        const query = JSON.stringify(execute.mock.calls.at(-1)[0]);
-        expect(query).toContain('ORDER BY a.id');
-        expect(query).not.toContain('updated_at DESC');
+        expect(directory).toHaveBeenLastCalledWith(20_000, 40_000);
     });
 
-    it('still returns a usable sitemap when the query fails', async () => {
+    it('still returns a usable sitemap when the directory cannot be read', async () => {
         // A sitemap that 500s is worse than a short one — a crawler treats the
         // error as a reason to back off the whole site.
-        const { default: sitemap } = await load(jest.fn(async () => { throw new Error('db down'); }));
+        const { default: sitemap } = await load([]);
+        directory.mockRejectedValue(new Error('API down'));
         const out = await sitemap({ id: 0 });
         expect(out).toHaveLength(4);   // home, leaderboard, terms, privacy
         expect(out[0].url).toBe('https://musicnerd.net/');
@@ -102,8 +93,7 @@ describe('robots', () => {
     beforeEach(() => { jest.resetModules(); });
 
     it('names every sitemap chunk, since there is no index at the old path', async () => {
-        const { db } = await import('@/server/db/drizzle');
-        db.execute = jest.fn(async () => ({ rows: [{ n: 41_988 }] }));
+        directory.mockResolvedValue({ total: 41_988, artists: [] });
         const { default: robots } = await import('../robots');
         const out = await robots();
         expect(out.sitemap).toEqual([
@@ -115,8 +105,7 @@ describe('robots', () => {
     });
 
     it('still serves a robots.txt when the count cannot be read', async () => {
-        const { db } = await import('@/server/db/drizzle');
-        db.execute = jest.fn(async () => { throw new Error('db down'); });
+        directory.mockRejectedValue(new Error('API down'));
         const { default: robots } = await import('../robots');
         // One chunk named is worth serving; a 500 tells a crawler to stay away.
         expect((await robots()).sitemap).toEqual(['https://musicnerd.net/sitemap/0.xml']);

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import SourceAttribution from '../SourceAttribution';
-import type { ArtistVaultSource } from '@/server/db/DbTypes';
+import type { ArtistVaultSource } from '@/lib/artistPage/types';
 const source = { origin: 'submission', contributorName: 'Listener', createdAt: '2026-09-29T13:15:00Z' } as ArtistVaultSource;
 it('shows the contributor and added date, not publication or update time', () => {
   render(<SourceAttribution source={source} />);

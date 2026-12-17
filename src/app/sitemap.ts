@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
-import { db } from "@/server/db/drizzle";
-import { sql } from "drizzle-orm";
+import { fetchArtistDirectory } from "@/lib/artistDirectory/fetchArtistDirectory";
 
 /**
  * Every artist page, in chunks.
@@ -39,9 +38,7 @@ const CHUNK = 20_000;
 
 async function artistCount(): Promise<number> {
     try {
-        const rows = await db.execute(sql`SELECT count(*)::int AS n FROM artists`);
-        const list = ((rows as { rows?: unknown[] }).rows ?? (rows as unknown[]) ?? []) as Record<string, unknown>[];
-        return Number(list[0]?.n ?? 0);
+        return (await fetchArtistDirectory(1, 0)).total;
     } catch (e) {
         console.error("[sitemap] Could not count artists:", e);
         return 0;
@@ -73,21 +70,15 @@ export default async function sitemap({ id: rawId }: { id: number | string }): P
         // time anything changed — so a crawler that had already read
         // /sitemap/3.xml would be handed a different set of pages at the same
         // url, and would keep re-reading all of them forever.
-        const rows = await db.execute(sql`
-            SELECT a.id, a.updated_at
-              FROM artists a
-             ORDER BY a.id
-             LIMIT ${CHUNK} OFFSET ${id * CHUNK}`);
-        const list = ((rows as { rows?: unknown[] }).rows ?? (rows as unknown[]) ?? []) as Record<string, unknown>[];
+        const { artists } = await fetchArtistDirectory(CHUNK, id * CHUNK);
 
         return [
             ...staticPages,
-            ...list.map(r => ({
-                url: `${BASE}/artist/${String(r.id)}`,
+            ...artists.map(artist => ({
+                url: `${BASE}/artist/${artist.id}`,
                 // What we last knew about them, so a crawler that has seen the
-                // page before can skip it. Omitted rather than faked as "now",
-                // which would claim every page changed on every build.
-                lastModified: r.updated_at ? new Date(String(r.updated_at)) : undefined,
+                // page before can skip it.
+                lastModified: new Date(artist.updatedAt),
                 changeFrequency: "weekly" as const,
                 priority: 0.8,
             })),

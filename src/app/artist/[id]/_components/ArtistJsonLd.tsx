@@ -1,6 +1,5 @@
-import { Artist } from "@/server/db/DbTypes";
 import { absoluteImageUrl } from "@/lib/artist/absoluteImageUrl";
-import { getArtistLinks } from "@/server/utils/queries/artistQueries";
+import type { ArtistLink, ArtistProfile } from "@/lib/artistPage/types";
 import { isRealBio } from "@/lib/bio/bioConstants";
 
 /**
@@ -24,23 +23,24 @@ import { isRealBio } from "@/lib/bio/bioConstants";
  * Kept to what we can back. No aggregate ratings, no invented genres, no
  * founding dates — the same rule the vault runs on.
  */
-export default async function ArtistJsonLd({
+export default function ArtistJsonLd({
     artist,
+    artistLinks,
     imageUrl,
     pageUrl,
 }: {
-    artist: Artist;
+    artist: ArtistProfile;
+    artistLinks: ArtistLink[];
     imageUrl: string;
     pageUrl: string;
 }) {
     const name = artist.name?.trim();
     if (!name) return null;
 
-    const links = await getArtistLinks(artist).catch(() => []);
     const sameAs = [
         artist.spotify ? `https://open.spotify.com/artist/${artist.spotify}` : null,
         artist.deezer ? `https://www.deezer.com/artist/${artist.deezer}` : null,
-        ...links.map(l => l.artistUrl),
+        ...artistLinks.map(l => l.artistUrl),
     ].filter((u): u is string => typeof u === "string" && /^https?:\/\//.test(u));
 
     const data: Record<string, unknown> = {

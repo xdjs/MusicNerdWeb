@@ -5,7 +5,7 @@ import PressAndFeatures from '@/app/artist/[id]/_components/PressAndFeatures';
 import { within } from '@testing-library/react';
 import { getSourceLinks } from '@/lib/musicLinks/getSourceLinks';
 import { getProfileLinks } from "@/lib/artist/getProfileLinks";
-import type { ArtistLink } from "@/server/utils/queries/artistQueries";
+import type { ArtistLink } from "@/lib/artistPage/types";
 
 jest.mock('next/navigation',()=>({useRouter:()=>({refresh:jest.fn()})}));
 jest.mock('@/hooks/use-toast',()=>({useToast:()=>({toast:jest.fn()})}));

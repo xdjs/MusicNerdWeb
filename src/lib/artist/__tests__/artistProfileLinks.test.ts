@@ -1,5 +1,5 @@
 import { getListeningLinks, getProfileLinks, orderProfileLinks } from '../artistProfileLinks';
-import type { ArtistLink } from '@/server/utils/queries/artistQueries';
+import type { ArtistLink } from '@/lib/artistPage/types';
 const artist = { spotify: 'sp1', deezer: 'dz1' };
 function link(siteName: string, extra: Partial<ArtistLink> = {}): ArtistLink {
     return { siteName, artistUrl: `https://${siteName}.com/artist`, isMonetized: false, platformTypeList: ['social'], ...extra } as ArtistLink;

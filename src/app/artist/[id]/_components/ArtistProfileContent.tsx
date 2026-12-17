@@ -2,9 +2,7 @@
 
 import type { PublicArtistAbout } from '@/lib/bio/types';
 import type { ReactNode } from "react";
-import type { Artist, ArtistVaultSource, UrlMap } from "@/server/db/DbTypes";
-import type { ArtistLink } from "@/server/utils/queries/artistQueries";
-import { customImageUrl } from "@/lib/artist/customImageUrl";
+import type { ArtistLink, ArtistProfile, ArtistVaultSource } from "@/lib/artistPage/types";
 import { getProfileLinks, getListeningLinks } from "@/lib/artist/artistProfileLinks";
 import { isRealBio } from "@/lib/bio/bioConstants";
 import EditModeToggle from "@/app/_components/EditModeToggle";
@@ -24,24 +22,23 @@ import VaultSection from "./VaultSection";
  *  loading state until their step is confirmed (docs/research-view.md).
  *  Latest is server-rendered and arrives as a slot. */
 export default function ArtistProfileContent({
-    interviewAction, latest, artist, publicAbout, imageUrl, platformImage, artistLinks, approvedSources, pendingSources, urlMapList, addLinkPrefill,
-    blockedMusicSourceIds = [], isClaimed, isClaimedByUser, isPending, isPendingByUser, canEdit, autoApprove, canPublishSources = false, claimStatusKnown = true, researching = false,
+    interviewAction, latest, artist, publicAbout, imageUrl, hasPortrait, artistLinks, approvedSources, pendingSources, addLinkPrefill,
+    blockedMusicSourceIds = [], isClaimed, isClaimedByUser, isPending, isPendingByUser, canEdit, autoApprove, canPublishSources = false, researching = false,
 }: {
     interviewAction?: ReactNode;
     /** The Latest section, server-rendered. */
     latest: ReactNode;
-    artist: Artist;
+    artist: ArtistProfile;
     publicAbout?: PublicArtistAbout | null;
     imageUrl: string;
-    platformImage: string | null;
+    /** False when `imageUrl` is the default picture. */
+    hasPortrait: boolean;
     artistLinks: ArtistLink[];
     approvedSources: ArtistVaultSource[];
     blockedMusicSourceIds?: string[];
     pendingSources: ArtistVaultSource[];
-    urlMapList: UrlMap[];
     addLinkPrefill?: string;
     isClaimed: boolean;
-    claimStatusKnown?: boolean;
     isClaimedByUser: boolean;
     isPending: boolean;
     isPendingByUser: boolean;
@@ -61,22 +58,22 @@ export default function ArtistProfileContent({
         <ResearchEditBoundary>
                 <HeroSection key={artist.id} imageUrl={imageUrl}
                     initialPosition={artist.headerImagePosition?.imageUrl === imageUrl ? artist.headerImagePosition.y : 0}
-                    hasPortrait={!!(customImageUrl(artist.customImage) || platformImage)}
+                    hasPortrait={hasPortrait}
                     artistName={artist.name ?? "Artist"} artistId={artist.id}
                     bio={heroBio} publicAbout={publicAbout} listenLinks={listenLinks}
                     statusBadge={<div className="flex items-center gap-2">
                         <StoryButton key={`stories:${artist.id}`} artistId={artist.id} artistName={artist.name ?? "Artist"} canGenerate={canEdit} />
-                        {claimStatusKnown && <ArtistClaimBadge key={`${artist.id}:${isClaimed}`} isClaimed={isClaimed} />}
+                        <ArtistClaimBadge key={`${artist.id}:${isClaimed}`} isClaimed={isClaimed} />
                     </div>}>
                     <div role="group" aria-label="Manage artist profile" className="flex shrink-0 items-center gap-2">
-                        {claimStatusKnown && <ClaimButton
+                        <ClaimButton
                             artistId={artist.id}
                             isClaimed={isClaimed}
                             isClaimedByUser={isClaimedByUser}
                             isPending={isPending}
                             isPendingByUser={isPendingByUser}
                             compactOnMobile
-                        />}
+                        />
                         {canEdit && <EditModeToggle compactOnMobile />}
                     </div>
                     {interviewAction}
@@ -87,7 +84,7 @@ export default function ArtistProfileContent({
                 {latest}
 
                 <ArtistLinksSection artist={artist} artistLinks={artistLinks} profileLinks={profileLinks} publicLinkSources={publicLinkSources}
-                    approvedSources={approvedSources} platformImage={platformImage} urlMapList={urlMapList} addLinkPrefill={addLinkPrefill}
+                    approvedSources={approvedSources} addLinkPrefill={addLinkPrefill}
                     directEdit={isClaimedByUser} autoApprove={autoApprove} />
                 <div id="mn-lore">
                     <VaultSection canPublishSources={canPublishSources} artistId={artist.id} isClaimed={isClaimed} autoApprove={autoApprove} pendingSources={pendingSources} approvedSources={approvedSources} />

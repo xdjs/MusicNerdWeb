@@ -1,14 +1,11 @@
-import { Artist } from "@/server/db/DbTypes";
-import { getArtistLinks } from "@/server/utils/queries/artistQueries";
+import type { ArtistLink, ArtistProfile } from "@/lib/artistPage/types";
 
 /**
  * Server-rendered social links for SEO crawlability.
  * These links are visually hidden but present in the initial HTML
  * for search engines to index.
  */
-export default async function SeoArtistLinks({ artist }: { artist: Artist }) {
-    const artistLinks = await getArtistLinks(artist);
-
+export default function SeoArtistLinks({ artist, artistLinks }: { artist: ArtistProfile; artistLinks: ArtistLink[] }) {
     // Filter to only non-monetized social links (excluding spotify and deezer, which are handled separately)
     const socialLinks = artistLinks.filter(
         (link) => !link.isMonetized && link.siteName !== "spotify" && link.siteName !== "deezer"

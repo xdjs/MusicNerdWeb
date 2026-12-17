@@ -27,11 +27,10 @@ const research = (over = {}) => ({ steps: researchNone, currentStep: null, fresh
 const base = {
     artist: { id: "a1", name: "Bio Ritmo", bio: "A salsa band from Richmond.", spotify: null, deezer: "416544" },
     imageUrl: "/img.jpg",
-    platformImage: "/img.jpg",
+    hasPortrait: true,
     artistLinks: [],
     approvedSources: [],
     pendingSources: [],
-    urlMapList: [],
     isClaimed: true,
     isClaimedByUser: true,
     isPending: false,
@@ -46,13 +45,9 @@ describe("ArtistProfileContent", () => {
         render(<ArtistProfileContent {...base} canEdit={false} isClaimedByUser={false} autoApprove={autoApprove} />);
         expect(screen.getByTestId('vault')).toHaveAttribute('data-auto', String(autoApprove));
     });
-    it("keeps the profile readable without asserting claim status after a failed lookup", () => {
-        render(<ArtistProfileContent {...base} claimStatusKnown={false} isClaimed={false} isClaimedByUser={false} canEdit={false} />);
-        // The slot holds only the story button: no claim badge either way.
-        expect(within(screen.getByTestId("image-status")).queryByRole("button")).not.toBeInTheDocument();
+    it("doesn't let a visitor generate stories", () => {
+        render(<ArtistProfileContent {...base} isClaimedByUser={false} canEdit={false} />);
         expect(screen.getByTestId("story-button")).toHaveAttribute("data-can", "false");
-        expect(screen.queryByRole("button", { name: "claim" })).not.toBeInTheDocument();
-        expect(screen.getByTestId("latest")).toBeInTheDocument();
     });
 
     it("lets the claimant or an admin generate stories", () => {
