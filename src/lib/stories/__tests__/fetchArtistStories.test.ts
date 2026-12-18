@@ -18,10 +18,10 @@ describe("fetchArtistStories", () => {
         expect((global.fetch as jest.Mock).mock.calls[0][0]).toMatch(/\/api\/artist\/a%201\/stories$/);
     });
 
-    it("shows the newest stories, ending on one support story", async () => {
+    it("shows every story, ending on one support story", async () => {
         const support = story(9, { kind: "support", source: null, cta: { label: "Buy", url: "https://b.com" } });
         respond({ status: "ok", generating: false, stories: [support, ...[0, 1, 2, 3, 4, 5].map(n => story(n))] });
-        expect((await fetchArtistStories("a1"))?.stories.map(s => s.id)).toEqual(["s0", "s1", "s2", "s3", "s9"]);
+        expect((await fetchArtistStories("a1"))?.stories.map(s => s.id)).toEqual(["s0", "s1", "s2", "s3", "s4", "s5", "s9"]);
     });
 
     it("reads only artist context and appends the separate support action", async () => {

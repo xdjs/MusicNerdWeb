@@ -11,20 +11,14 @@ describe("pickShownStories", () => {
             .toEqual(["a1", "d1", "a2", "sup-new"]);
     });
 
-    it("keeps at most 5: the newest 4 others, then the support story", () => {
-        const list = [s("a1"), s("a2"), s("a3"), s("a4"), s("a5"), s("a6"), s("sup", "support")];
-        expect(ids(list)).toEqual(["a1", "a2", "a3", "a4", "sup"]);
+    it("shows every story, however many, then the support story", () => {
+        const list = [s("a1"), s("a2"), s("a3"), s("a4"), s("a5"), s("a6"), s("a7"), s("a8"), s("d1", "discovery"), s("sup", "support")];
+        expect(ids(list)).toEqual(["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "d1", "sup"]);
     });
 
-    it("shows the newest 5 when there is no support story", () => {
-        expect(ids(["a1", "a2", "a3", "a4", "a5", "a6"].map(id => s(id)))).toEqual(["a1", "a2", "a3", "a4", "a5"]);
-    });
-
-    it("keeps at least one artist and one discovery story when both exist", () => {
-        const list = [s("a1"), s("a2"), s("a3"), s("a4"), s("a5"), s("d-old", "discovery"), s("sup", "support")];
-        expect(ids(list)).toEqual(["a1", "a2", "a3", "d-old", "sup"]);
-        const discoveries = ["d1", "d2", "d3", "d4", "d5"].map(id => s(id, "discovery"));
-        expect(ids([...discoveries, s("a-old")])).toEqual(["d1", "d2", "d3", "d4", "a-old"]);
+    it("shows every story when there is no support story", () => {
+        const all = ["a1", "a2", "a3", "a4", "a5", "a6"];
+        expect(ids(all.map(id => s(id)))).toEqual(all);
     });
 
     it("shows a lone support story", () => {
