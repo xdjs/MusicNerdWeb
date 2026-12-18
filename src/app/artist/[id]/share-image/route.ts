@@ -1,9 +1,9 @@
 import { getShareProposalOptions } from '@/lib/artistShare/getShareProposalOptions';
-import { renderArtistShareProposal } from '@/server/utils/artistShare/renderArtistShareProposal';
+import { renderArtistShareProposal } from '@/lib/artistShare/renderArtistShareProposal';
 import { fetchArtistPage } from '@/lib/artistPage/fetchArtistPage';
 import { isRealBio } from '@/lib/bio/bioConstants';
-import { loadSharePortrait } from '@/server/utils/artistShare/loadSharePortrait';
-import { renderArtistShareImage } from '@/server/utils/artistShare/renderArtistShareImage';
+import { loadSharePortrait } from '@/lib/artistShare/loadSharePortrait';
+import { renderArtistShareImage } from '@/lib/artistShare/renderArtistShareImage';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
