@@ -34,6 +34,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { requestLinkCheck } from "@/lib/artistLinks/requestLinkCheck";
 import { LINK_NOT_SUPPORTED, LINK_TWITTER_INVALID } from "@/lib/linkSubmissionMessages";
 import { requestLogin } from "@/app/_components/nav/components/requestLogin";
 import { trackEvent } from "@/lib/analytics/trackEvent";
@@ -218,20 +219,7 @@ export default function AddArtistData({ artist, isOpenOnLoad = false, prefillUrl
             return true;
         }
 
-        try {
-            const response = await fetch(musicNerdApiUrl('/api/validateLink'), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url }),
-                credentials: 'omit',
-            });
-            const data = await response.json();
-            console.debug('Backend validation response:', data);
-            return data.valid;
-        } catch (e) {
-            console.debug('Backend validation error:', e);
-            return true; // If the backend fails, don't block the user
-        }
+        return requestLinkCheck(url);
     }
 
     async function onSubmit(values: z.infer<typeof formSchema>) {
