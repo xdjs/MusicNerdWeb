@@ -46,8 +46,8 @@ admin fallback as a completed integration check.
 | Artist Lore URL suggestions | [Submission and review flow](artist-lore-submissions.md) |
 | User profile | [Live profile contract](user-profile.md) and [design previews](rnd/design/2026-09-15-user-profile-redesign/README.md) |
 | Web Analytics and URL scrub | [Analytics contract](analytics.md); release status on [#1258](https://github.com/xdjs/MusicNerdWeb/issues/1258) |
-| Model calls (Ask, About, research, interview) | [LLM contract](llm.md); delivery on [#1265](https://github.com/xdjs/MusicNerdWeb/issues/1265) |
-| Measuring a model or prompt change | [Evals contract](evals.md); delivery on [#1329](https://github.com/xdjs/MusicNerdWeb/issues/1329) |
+| Model calls (history; they run in MusicNerdAPI) | [LLM contract](llm.md); delivery on [#1265](https://github.com/xdjs/MusicNerdWeb/issues/1265) |
+| Evals (history; they run in MusicNerdAPI) | [Evals contract](evals.md); delivery on [#1329](https://github.com/xdjs/MusicNerdWeb/issues/1329) |
 | Database changes | [Migration protocol](development.md#database-migrations) |
 | Past regressions to check | [Regression checklist](rnd/pre-push-checklist.md) |
 | Meetings and missing records | [Meeting index](rnd/meetings/README.md) |

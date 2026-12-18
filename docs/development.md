@@ -25,7 +25,6 @@ channel and create `.env.local` only if it doesn't exist. Never overwrite anothe
 | Configuration | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_PRIVY_APP_ID` | Real Privy login |
-| `AI_GATEWAY_API_KEY` | Only the on-demand eval; see [llm.md](llm.md) |
 
 The app needs no database, storage, Spotify or Apify configuration: MusicNerdAPI holds those.
 Do not send production credentials to preview environments.
@@ -180,9 +179,6 @@ E2E_BASE_URL=https://staging.musicnerd.net npm run test:e2e -- \
 The signed-in UGC test checks that the retired Web disconnect route returns 404; it does
 not prove bearer authentication or successful disconnect on MusicNerdAPI. That live
 acceptance requires an explicitly approved disposable fixture and remains separate.
-
-`npm run eval` runs an LLM eval suite against real data and spends model tokens; it is not part
-of `npm run ci` and runs on demand, from the Evals workflow. See the [evals contract](evals.md).
 
 ## CI and release verification
 

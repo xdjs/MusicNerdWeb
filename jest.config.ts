@@ -32,9 +32,8 @@ const customJestConfig: Config = {
         '^@vercel/analytics/next$': '<rootDir>/node_modules/@vercel/analytics/dist/next/index.js',
         // Privy mocks
         '^@privy-io/react-auth$': '<rootDir>/__mocks__/@privy-io/react-auth.js',
-        // ESM-only AI SDK packages; the real wrappers are unit-tested with explicit jest.mock factories
+        // ESM-only AI SDK packages, used by the artist chat
         '^ai$': '<rootDir>/src/test/__mocks__/ai.ts',
-        '^@ai-sdk/google$': '<rootDir>/src/test/__mocks__/ai-sdk-google.ts',
         '^@ai-sdk/react$': '<rootDir>/src/test/__mocks__/ai-sdk-react.ts',
         // Handle CSS imports
         '\\.(css|less|sass|scss)$': 'identity-obj-proxy',

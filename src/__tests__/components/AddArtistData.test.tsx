@@ -429,7 +429,7 @@ describe('AddArtistData "+" trigger', () => {
     }
   });
 
-  it('loads platform patterns and checks a profile page on MusicNerdAPI without credentials', async () => {
+  it('loads platform patterns and checks a profile page on MusicNerdAPI with the sign-in token', async () => {
     (useMusicNerdUser as jest.Mock).mockReturnValue({ user: { id: 'u1' }, status: 'authenticated' });
     const originalFetch = global.fetch;
     const url = 'https://soundcloud.com/nobody-here';
@@ -445,7 +445,7 @@ describe('AddArtistData "+" trigger', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
       await waitFor(() => expect(screen.getByText(LINK_NOT_SUPPORTED)).toBeInTheDocument());
       expect(fetch).toHaveBeenLastCalledWith('https://api-preview.test/api/validateLink', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }), credentials: 'omit',
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer mock-access-token' }, body: JSON.stringify({ url }), credentials: 'omit',
       });
       expect(requestArtistLinkSuggestion).not.toHaveBeenCalled();
     } finally {
