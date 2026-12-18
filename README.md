@@ -5,7 +5,7 @@ source-backed profiles, and read social updates and interview answers.
 
 Built with Next.js 15, TypeScript, Privy,
 Tailwind CSS, and Radix UI. Catalog data comes from multiple music platforms; research, interviews,
-Ask and About call Gemini through Vercel AI Gateway with the AI SDK ([docs/llm.md](docs/llm.md)).
+Ask and About run in [MusicNerdAPI](https://github.com/xdjs/MusicNerdAPI).
 
 ## Develop
 

@@ -1,5 +1,8 @@
 # LLM evals — contract
 
+> **History (#1778).** Evals run in [MusicNerdAPI](https://github.com/xdjs/MusicNerdAPI), beside the
+> code that calls the models. The files and the workflow described here are deleted.
+
 A benchmark every model or workflow change runs through before it ships, so "this model is
 good" is a number against a pinned baseline rather than a read of one artist. Asked for by
 Carl at the [2026-09-22 standup](rnd/transcripts/2026-09-22-standup-6c8487105fdd.md)
