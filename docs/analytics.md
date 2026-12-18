@@ -27,7 +27,7 @@ Speed Insights is a separate product with separate billing and is not enabled.
 providers. That is the whole integration: no client component, no environment variables. For a
 project with Web Analytics enabled, `@vercel/analytics` 2.x loads the script from a
 per-deployment hashed path (`/<hash>/script.js`, not `/_vercel/insights/`) and posts page views
-to `/<hash>/view`. The `src/middleware.ts` matcher is API-only, so those paths pass through
+to `/<hash>/view`. The `src/middleware.ts` matcher covers only the `llms.txt` routes, so those paths pass through
 untouched.
 
 ## What is in a page URL, and the redaction point
