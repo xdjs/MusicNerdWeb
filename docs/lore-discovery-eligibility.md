@@ -26,10 +26,10 @@ source relevance scoring, citation eligibility, existing approvals, or stored ro
 No database migration, page-read writes, new jobs, or external model calls are added.
 
 For separately reviewed cleanup, identify stored LinkedIn/lnkd.in URLs across all
-statuses with the read-only query in scripts/audit-linkedin-lore.sql. A match is an
+statuses with a read-only query. A match is an
 inventory candidate, not permission to delete: the schema does not reliably record
 whether every historical row was submitted manually. Redirect aliases that were
-stored without their final destination cannot be identified by this query alone.
+stored without their final destination cannot be identified this way.
 
 ## Existing public example
 
