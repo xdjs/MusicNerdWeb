@@ -19,6 +19,6 @@ but never a saved image. Selecting a provider photo saves that particular URL on
 after an authorized user confirms it; previewing or cancelling does not change it.
 
 Existing saved photos, including Pete Rango's and Dutchyyy's, retain priority.
-The earlier Deezer-first release pinned Bike Lane's Spotify portrait through
-[release SQL](../scripts/release/preserve-bike-lane-portrait.sql). No new image writes
+The earlier Deezer-first release pinned Bike Lane's Spotify portrait with a one-time
+data update. No new image writes
 or crop resets are required for the October 8 preference change.

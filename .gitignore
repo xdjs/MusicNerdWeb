@@ -86,10 +86,6 @@ ds-bundle/
 .design-sync/learnings/
 .design-sync/node_modules
 
-# Supabase CLI local link state
-supabase/.temp/
-supabase/.branches/
-
 # R&D scratch (Pete's raw notes — never committed, see docs/rnd/README.md)
 docs/rnd/research/_scratch/*
 !docs/rnd/research/_scratch/.gitkeep
