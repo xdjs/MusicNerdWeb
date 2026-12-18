@@ -1,10 +1,10 @@
 /** @jest-environment node */
 jest.mock('next/navigation', () => ({ notFound: jest.fn(() => { throw new Error('404'); }) }));
-jest.mock('@/server/utils/artistShare/renderArtistShareImage', () => ({ renderArtistShareImage: jest.fn(() => new Response('image')) }));
+jest.mock('@/lib/artistShare/renderArtistShareImage', () => ({ renderArtistShareImage: jest.fn(() => new Response('image')) }));
 import { renderToStaticMarkup } from 'react-dom/server';
 import ArtistSharePreviewPage from '../page';
 import { GET } from '../image/route';
-import { renderArtistShareImage } from '@/server/utils/artistShare/renderArtistShareImage';
+import { renderArtistShareImage } from '@/lib/artistShare/renderArtistShareImage';
 describe('preview access boundary', () => {
     const old = process.env.VERCEL_ENV;
     afterEach(() => { if (old === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = old; });
