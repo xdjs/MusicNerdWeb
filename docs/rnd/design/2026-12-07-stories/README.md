@@ -38,8 +38,10 @@ C.Y.'s 2018 Crush.fm mockups were studied first and set aside for this look.
   - No stories and not the claimant or an admin: no button.
 - Desktop: the story is a phone-shaped card centred over the dimmed, blurred artist page,
   with previous/next arrows and ✕. TV's pink outline is on the card.
-- Each generation adds up to five stories; earlier ones are kept. The artist page shows the
-  newest five. A prototype: not on every profile, no backfill.
+- Each generation adds up to five stories; earlier ones are kept. The artist page shows every
+  story, newest first, then one support card (the newest) last, so every fact stays reachable
+  (Pete, 2026-12-18, [#1724](https://github.com/xdjs/MusicNerdWeb/issues/1724)). A prototype:
+  not on every profile, no backfill.
 
 ## Data
 
