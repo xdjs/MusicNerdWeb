@@ -34,7 +34,9 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { requestLinkCheck } from "@/lib/artistLinks/requestLinkCheck";
 import { LINK_NOT_SUPPORTED, LINK_TWITTER_INVALID } from "@/lib/linkSubmissionMessages";
+import { outboundPlatform } from "@/lib/analytics/outboundPlatform";
 import { requestLogin } from "@/app/_components/nav/components/requestLogin";
 import { trackEvent } from "@/lib/analytics/trackEvent";
 import { requestArtistLinkEdit } from "@/lib/artistLinks/requestArtistLinkEdit";
@@ -154,20 +156,6 @@ export default function AddArtistData({ artist, isOpenOnLoad = false, prefillUrl
         );
     }, [artist.id, isOpenOnLoad, prefillUrl, reset, user, status]);
 
-    async function validateTwitterLink(url: string): Promise<boolean> {
-        try {
-            const twitterRegex = /^https?:\/\/(www\.)?(twitter|x)\.com\/[A-Za-z0-9_]{1,15}$/;
-            if (!twitterRegex.test(url)) return true; // Not a Twitter/X link, skip validation
-
-            const response = await fetch(url, { method: "GET" });
-            // Only fail if status is 404 (profile does not exist)
-            if (response.status === 404) return false;
-            return true; // Any other status (including redirects, 403, 429, etc.) is considered valid
-        } catch (e) {
-            return true; // Network/CORS errors are considered valid
-        }
-    }
-
     // Add a function to call the backend validator
     async function validatePlatformLinkBackend(url: string): Promise<boolean> {
         const destination = parseMusicDestination(url);
@@ -210,7 +198,8 @@ export default function AddArtistData({ artist, isOpenOnLoad = false, prefillUrl
             'zora',
             'catalog',
             'supercollector',
-            'mintsongs'
+            'mintsongs',
+            'x'
         ];
 
         // If the matched platform is not backend-validated, accept it based on regex
@@ -218,20 +207,7 @@ export default function AddArtistData({ artist, isOpenOnLoad = false, prefillUrl
             return true;
         }
 
-        try {
-            const response = await fetch(musicNerdApiUrl('/api/validateLink'), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url }),
-                credentials: 'omit',
-            });
-            const data = await response.json();
-            console.debug('Backend validation response:', data);
-            return data.valid;
-        } catch (e) {
-            console.debug('Backend validation error:', e);
-            return true; // If the backend fails, don't block the user
-        }
+        return requestLinkCheck(url);
     }
 
     async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -244,17 +220,11 @@ export default function AddArtistData({ artist, isOpenOnLoad = false, prefillUrl
             formattedUrl = `https://${formattedUrl}`;
         }
 
-        const isTwitterValid = await validateTwitterLink(formattedUrl);
-        if (!isTwitterValid) {
-            if (!directEdit) trackEvent("add_link_submit", { platform: "x", result: "invalid" });
-            setAddArtistResp({ status: "error", message: LINK_TWITTER_INVALID });
-            setIsLoading(false);
-            return;
-        }
         const isPlatformValid = await validatePlatformLinkBackend(formattedUrl);
         if (!isPlatformValid) {
-            if (!directEdit) trackEvent("add_link_submit", { platform: null, result: "invalid" });
-            setAddArtistResp({ status: "error", message: LINK_NOT_SUPPORTED });
+            const isX = outboundPlatform(formattedUrl) === "x";
+            if (!directEdit) trackEvent("add_link_submit", { platform: isX ? "x" : null, result: "invalid" });
+            setAddArtistResp({ status: "error", message: isX ? LINK_TWITTER_INVALID : LINK_NOT_SUPPORTED });
             setIsLoading(false);
             return;
         }
