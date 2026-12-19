@@ -10,6 +10,11 @@ engineering state and working rules live in [MEMORY.md](../../MEMORY.md) and
 
 ---
 
+## 2026-12-18 · [standup transcript](transcripts/2026-12-18-standup-edc0f0fc3843.md)
+
+- Before applying for more Spotify access, audit every Spotify API call and check whether Apple Music can replace it. Sweetman runs the experiment before the end of the year. — Carl, agreed by Sweetman.
+- Regular meetings are cancelled from 2026-12-22 until 2027-01-04, matching Pete's time off. — Carl agreed to Sweetman's proposal.
+
 ## 2026-12-10 · [R&D transcript](transcripts/2026-12-10-rnd-0bd8c7c0e0e2.md)
 
 - Regenerating stories adds to an artist's stories instead of replacing them. Every story is kept, the API returns newest first, and the client decides how many to show. Deleting a story waits for its own endpoint with stricter access. — Sweetman agreed to Pete's request.
