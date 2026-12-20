@@ -18,7 +18,7 @@ function loadSource(relative) {
     loaded.paths = module.paths;
     loaded.require = id => id.startsWith('@/lib/')
         ? loadSource(`src/${id.slice(2)}.ts`)
-        : id === './renderArtistSixDirections' ? loadSource('src/server/utils/artistShare/renderArtistSixDirections.tsx') : id === './renderArtistAdditionalDirection' ? loadSource('src/server/utils/artistShare/renderArtistAdditionalDirection.tsx') : id === './renderArtistArtDirection' ? loadSource('src/server/utils/artistShare/renderArtistArtDirection.tsx') : id === './renderArtistStoryProposal' ? loadSource('src/server/utils/artistShare/renderArtistStoryProposal.tsx') : id === './shareImageAssets' ? loadSource('src/server/utils/artistShare/shareImageAssets.ts') : require(id);
+        : id === './renderArtistSixDirections' ? loadSource('src/lib/artistShare/renderArtistSixDirections.tsx') : id === './renderArtistAdditionalDirection' ? loadSource('src/lib/artistShare/renderArtistAdditionalDirection.tsx') : id === './renderArtistArtDirection' ? loadSource('src/lib/artistShare/renderArtistArtDirection.tsx') : id === './renderArtistStoryProposal' ? loadSource('src/lib/artistShare/renderArtistStoryProposal.tsx') : id === './shareImageAssets' ? loadSource('src/lib/artistShare/shareImageAssets.ts') : require(id);
     loaded._compile(ts.transpileModule(readFileSync(filename, 'utf8'), {
         compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
         fileName: filename,
@@ -41,7 +41,7 @@ async function main() {
 
     let fetchCalls = 0;
     global.fetch = async () => { fetchCalls++; throw new Error('Offline rendering must not fetch fonts, emoji or other assets'); };
-    const { renderArtistShareImage } = loadSource('src/server/utils/artistShare/renderArtistShareImage.tsx');
+    const { renderArtistShareImage } = loadSource('src/lib/artistShare/renderArtistShareImage.tsx');
     const sharp = require('sharp');
     const whitePortrait = `data:image/png;base64,${(await sharp({ create: { width: 64, height: 64, channels: 3, background: '#fff' } }).png().toBuffer()).toString('base64')}`;
     const composited = Buffer.from(await renderArtistShareImage('LATASHÁ', whitePortrait).arrayBuffer());
@@ -78,7 +78,7 @@ async function main() {
     assert.ok(logoBounds.top >= 137 && logoBounds.bottom <= 482 && logoBounds.bottom - logoBounds.top > 335, 'Full glasses must fit vertically');
     await render('W'.repeat(90));
     await render('W'.repeat(40));
-    const { renderArtistShareProposal } = loadSource('src/server/utils/artistShare/renderArtistShareProposal.tsx');
+    const { renderArtistShareProposal } = loadSource('src/lib/artistShare/renderArtistShareProposal.tsx');
     const layouts = [];
     for (const layout of ['editorial', 'portrait', 'profile', 'story', 'cover', 'sleeve', 'dossier', 'spotlight', 'sequence', 'broadcast', 'manifesto', 'orbit', 'checkerboard', 'panorama', 'monogram', 'margin']) {
         for (const name of ['Pete Rango', 'Beyonce\u0301', '坂本龍一', 'W'.repeat(12), 'W'.repeat(16), 'W'.repeat(17), 'W'.repeat(24), 'W'.repeat(90)]) {

@@ -1,14 +1,14 @@
-jest.mock('@/server/utils/artistShare/renderArtistShareProposal', () => ({ renderArtistShareProposal: jest.fn(() => new Response('proposal')) }));
-import { renderArtistShareProposal } from '@/server/utils/artistShare/renderArtistShareProposal';
+jest.mock('@/lib/artistShare/renderArtistShareProposal', () => ({ renderArtistShareProposal: jest.fn(() => new Response('proposal')) }));
+import { renderArtistShareProposal } from '@/lib/artistShare/renderArtistShareProposal';
 /** @jest-environment node */
 jest.mock('@/lib/artistPage/fetchArtistPage', () => ({ fetchArtistPage: jest.fn() }));
-jest.mock('@/server/utils/artistShare/loadSharePortrait', () => ({ loadSharePortrait: jest.fn() }));
-jest.mock('@/server/utils/artistShare/renderArtistShareImage', () => ({ renderArtistShareImage: jest.fn(() => new Response('png')) }));
+jest.mock('@/lib/artistShare/loadSharePortrait', () => ({ loadSharePortrait: jest.fn() }));
+jest.mock('@/lib/artistShare/renderArtistShareImage', () => ({ renderArtistShareImage: jest.fn(() => new Response('png')) }));
 import { GET } from '../route';
 import { fetchArtistPage } from '@/lib/artistPage/fetchArtistPage';
 import { artistPage } from '@/test/artistPageFixture';
-import { renderArtistShareImage } from '@/server/utils/artistShare/renderArtistShareImage';
-import { loadSharePortrait } from '@/server/utils/artistShare/loadSharePortrait';
+import { renderArtistShareImage } from '@/lib/artistShare/renderArtistShareImage';
+import { loadSharePortrait } from '@/lib/artistShare/loadSharePortrait';
 const id = '00000000-0000-0000-0000-000000000001';
 const run = (value = id) => GET(new Request('https://example.com'), { params: Promise.resolve({ id: value }) });
 describe('artist share image', () => {

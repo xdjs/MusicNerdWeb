@@ -1,9 +1,9 @@
 import { getShareProposalOptions } from '@/lib/artistShare/getShareProposalOptions';
-import { renderArtistShareProposal } from '@/server/utils/artistShare/renderArtistShareProposal';
+import { renderArtistShareProposal } from '@/lib/artistShare/renderArtistShareProposal';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { artistSharePreviewCases } from '../artistSharePreviewCases';
-import { renderArtistShareImage } from '@/server/utils/artistShare/renderArtistShareImage';
+import { renderArtistShareImage } from '@/lib/artistShare/renderArtistShareImage';
 
 export const dynamic = 'force-dynamic';
 
