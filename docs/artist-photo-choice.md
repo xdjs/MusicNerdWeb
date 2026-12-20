@@ -21,11 +21,10 @@ same current photo preserves it. Upload retains the existing storage flow.
 
 ## Preservation and release
 
-The earlier Deezer-first release used `scripts/release/preserve-bike-lane-portrait.sql`. It saves Bike
-Lane's September 28 production Spotify portrait only when her stable Spotify ID and
-name match and no custom photo exists. Existing custom photos, including Pete Rango's,
-are never updated. Matching uses the provider identity because staging and production
-artist UUIDs differ. The data update is idempotent and does not change schema or grants.
+The earlier Deezer-first release ran a one-time data update. It saved Bike Lane's
+September 28 production Spotify portrait only when the stable Spotify ID and
+name matched and no custom photo existed. Existing custom photos, including Pete Rango's,
+were not updated.
 It is a data-only release step, outside the schema migration sequence.
 
 Before release, compare Bike Lane and Pete Rango's portrait URLs and crop positions
