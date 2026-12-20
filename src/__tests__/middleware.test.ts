@@ -30,7 +30,7 @@ describe('middleware rate limiting', () => {
   it('passes through requests under the default limit', async () => {
     const { middleware } = await loadMiddleware();
     for (let i = 0; i < 60; i++) {
-      const res = middleware(makeRequest('/api/leaderboard'));
+      const res = middleware(makeRequest('/llms.txt'));
       expect(res.status).not.toBe(429);
     }
   });
@@ -38,22 +38,22 @@ describe('middleware rate limiting', () => {
   it('returns 429 when default limit is exceeded', async () => {
     const { middleware } = await loadMiddleware();
     for (let i = 0; i < 60; i++) {
-      middleware(makeRequest('/api/leaderboard'));
+      middleware(makeRequest('/llms.txt'));
     }
-    const res = middleware(makeRequest('/api/leaderboard'));
+    const res = middleware(makeRequest('/llms.txt'));
     expect(res.status).toBe(429);
   });
 
   it('window resets after expiry', async () => {
     const { middleware } = await loadMiddleware();
     for (let i = 0; i < 60; i++) {
-      middleware(makeRequest('/api/leaderboard'));
+      middleware(makeRequest('/llms.txt'));
     }
-    expect(middleware(makeRequest('/api/leaderboard')).status).toBe(429);
+    expect(middleware(makeRequest('/llms.txt')).status).toBe(429);
 
     jest.advanceTimersByTime(61_000);
 
-    const res = middleware(makeRequest('/api/leaderboard'));
+    const res = middleware(makeRequest('/llms.txt'));
     expect(res.status).not.toBe(429);
   });
 
@@ -62,10 +62,10 @@ describe('middleware rate limiting', () => {
     const { middleware } = await loadMiddleware();
 
     for (let i = 0; i < 10; i++) {
-      const res = middleware(makeRequest('/api/leaderboard'));
+      const res = middleware(makeRequest('/llms.txt'));
       expect(res.status).not.toBe(429);
     }
-    const res = middleware(makeRequest('/api/leaderboard'));
+    const res = middleware(makeRequest('/llms.txt'));
     expect(res.status).toBe(429);
   });
 
@@ -75,19 +75,19 @@ describe('middleware rate limiting', () => {
 
     // Should use the default of 60, not 0
     for (let i = 0; i < 60; i++) {
-      const res = middleware(makeRequest('/api/leaderboard'));
+      const res = middleware(makeRequest('/llms.txt'));
       expect(res.status).not.toBe(429);
     }
-    const res = middleware(makeRequest('/api/leaderboard'));
+    const res = middleware(makeRequest('/llms.txt'));
     expect(res.status).toBe(429);
   });
 
   it('429 response includes Retry-After header', async () => {
     const { middleware } = await loadMiddleware();
     for (let i = 0; i < 60; i++) {
-      middleware(makeRequest('/api/leaderboard'));
+      middleware(makeRequest('/llms.txt'));
     }
-    const res = middleware(makeRequest('/api/leaderboard'));
+    const res = middleware(makeRequest('/llms.txt'));
     expect(res.status).toBe(429);
     const retryAfter = res.headers.get('Retry-After');
     expect(retryAfter).toBeTruthy();
@@ -98,7 +98,7 @@ describe('middleware rate limiting', () => {
   it('includes X-RateLimit-* headers on successful responses', async () => {
     const { middleware } = await loadMiddleware();
 
-    const res = middleware(makeRequest('/api/leaderboard'));
+    const res = middleware(makeRequest('/llms.txt'));
     expect(res.status).not.toBe(429);
     expect(res.headers.get('X-RateLimit-Limit')).toBe('60');
     expect(res.headers.get('X-RateLimit-Remaining')).toBe('59');
@@ -112,17 +112,17 @@ describe('middleware rate limiting', () => {
   it('X-RateLimit-Remaining decrements correctly', async () => {
     const { middleware } = await loadMiddleware();
 
-    middleware(makeRequest('/api/leaderboard'));
-    const res = middleware(makeRequest('/api/leaderboard'));
+    middleware(makeRequest('/llms.txt'));
+    const res = middleware(makeRequest('/llms.txt'));
     expect(res.headers.get('X-RateLimit-Remaining')).toBe('58');
   });
 
   it('429 response includes X-RateLimit-* headers', async () => {
     const { middleware } = await loadMiddleware();
     for (let i = 0; i < 60; i++) {
-      middleware(makeRequest('/api/leaderboard'));
+      middleware(makeRequest('/llms.txt'));
     }
-    const res = middleware(makeRequest('/api/leaderboard'));
+    const res = middleware(makeRequest('/llms.txt'));
     expect(res.status).toBe(429);
     expect(res.headers.get('X-RateLimit-Limit')).toBe('60');
     expect(res.headers.get('X-RateLimit-Remaining')).toBe('0');
@@ -131,18 +131,18 @@ describe('middleware rate limiting', () => {
   it('different IPs are tracked independently', async () => {
     const { middleware } = await loadMiddleware();
     for (let i = 0; i < 60; i++) {
-      middleware(makeRequest('/api/leaderboard', '10.0.0.1'));
+      middleware(makeRequest('/llms.txt', '10.0.0.1'));
     }
-    expect(middleware(makeRequest('/api/leaderboard', '10.0.0.1')).status).toBe(429);
+    expect(middleware(makeRequest('/llms.txt', '10.0.0.1')).status).toBe(429);
 
-    const res = middleware(makeRequest('/api/leaderboard', '10.0.0.2'));
+    const res = middleware(makeRequest('/llms.txt', '10.0.0.2'));
     expect(res.status).not.toBe(429);
   });
 
   it('uses rightmost x-forwarded-for IP (not client-spoofable leftmost)', async () => {
     const { middleware } = await loadMiddleware();
     // Simulate proxy chain: client-supplied, cdn-appended
-    const url = 'https://localhost:3000/api/leaderboard';
+    const url = 'https://localhost:3000/llms.txt';
     const req = new NextRequest(url, {
       headers: { 'x-forwarded-for': 'spoofed.ip, real.proxy.ip' },
     });
@@ -168,7 +168,7 @@ describe('middleware rate limiting', () => {
     const { middleware, _rateLimitMap } = await loadMiddleware();
 
     for (let i = 0; i < 5; i++) {
-      middleware(makeRequest('/api/leaderboard', `10.0.0.${i}`));
+      middleware(makeRequest('/llms.txt', `10.0.0.${i}`));
     }
     expect(_rateLimitMap.size).toBe(5);
 
@@ -176,7 +176,7 @@ describe('middleware rate limiting', () => {
 
     // Trigger cleanup — requestCount wraps at 100, cleanup fires when it hits 0
     for (let i = 0; i < 100; i++) {
-      middleware(makeRequest('/api/leaderboard', '99.99.99.99'));
+      middleware(makeRequest('/llms.txt', '99.99.99.99'));
     }
 
     expect(_rateLimitMap.has('10.0.0.0')).toBe(false);
@@ -185,7 +185,7 @@ describe('middleware rate limiting', () => {
 
   it('skips rate limiting when IP cannot be determined', async () => {
     const { middleware, _rateLimitMap } = await loadMiddleware();
-    const url = 'https://localhost:3000/api/leaderboard';
+    const url = 'https://localhost:3000/llms.txt';
 
     // No x-real-ip or x-forwarded-for headers
     for (let i = 0; i < 100; i++) {
@@ -198,31 +198,9 @@ describe('middleware rate limiting', () => {
     expect(_rateLimitMap.size).toBe(0);
   });
 
-  it('auth paths are excluded by matcher config', async () => {
+  it('runs on the LLM-facing routes only', async () => {
     const { config } = await loadMiddleware();
-    const patterns = Array.isArray(config.matcher) ? config.matcher : [config.matcher];
-    const apiPattern = patterns.find(p => p.startsWith('/api/'));
-    expect(apiPattern).toBeDefined();
-    const matcher = new RegExp(apiPattern as string);
-
-    // Auth paths should NOT match
-    expect(matcher.test('/api/auth/signin')).toBe(false);
-    expect(matcher.test('/api/auth/callback')).toBe(false);
-    expect(matcher.test('/api/auth/session')).toBe(false);
-
-    // Regular API paths should match
-    expect(matcher.test('/api/leaderboard')).toBe(true);
-  });
-
-  it('covers the LLM-facing routes, which are not under /api', async () => {
-    // /artist/<id>/llms.txt hands out a whole knowledge document and the
-    // sitemaps enumerate every artist id, so an unthrottled one is a bulk
-    // export of the catalogue. These live outside the /api matcher and were
-    // getting no rate limiting at all.
-    const { config } = await loadMiddleware();
-    const patterns = Array.isArray(config.matcher) ? config.matcher : [config.matcher];
-    expect(patterns).toContain('/llms.txt');
-    expect(patterns).toContain('/artist/:id/llms.txt');
+    expect(config.matcher).toEqual(['/llms.txt', '/artist/:id/llms.txt']);
   });
 
   it('rate limits the per-artist document at the default tier', async () => {

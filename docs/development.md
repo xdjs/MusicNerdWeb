@@ -91,7 +91,7 @@ a `dev@localhost` admin user. Use a dev database; this fallback is not a login t
 - **Admin:** `src/app/admin/` owns the Lore review, Activity, Artist claims, Artist data and People
   surfaces.
   User/artist/UGC relationships and mapping enums are defined by MusicNerdAPI's schema.
-- **Rate limiting:** `src/middleware.ts` applies configurable API limits (auth excluded).
+- **Rate limiting:** `src/middleware.ts` applies a configurable limit to the two `llms.txt` routes.
   Storage is in-process: cold starts reset it and different workers don't share it.
 
 ## Coding and test patterns
