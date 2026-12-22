@@ -21,6 +21,11 @@ C.Y.'s 2018 Crush.fm mockups were studied first and set aside for this look.
 - Optional label above the headline in Menlo, pink `#ff75d8` in dark mode and `#b02a7c`
   in light mode (`#ff75d8` is too faint on white).
 - Progress bars, the pink glasses mark, a close ✕, and tap left/right to move.
+- A refresh keeps the current story and its six-second timer. If that story disappears,
+  show the story at its old position (or the last one left) for a fresh six seconds.
+  Emptying the list closes the viewer. Reopening starts at the newest story.
+- For long lists, show up to 30 progress bars at a time with the position and total beside
+  them. Tap, arrows and timed playback continue through the full list the page selected.
 - Buttons are the app's own: the pink action button with black text and the secondary button.
 - Dark and light: the photo fades into `#160f15` in dark mode, white in light mode.
 

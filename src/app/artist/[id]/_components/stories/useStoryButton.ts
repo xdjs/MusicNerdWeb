@@ -18,9 +18,13 @@ export function useStoryButton(artistId: string, canGenerate: boolean) {
     const [viewing, setViewing] = useState(false);
     const [menu, setMenu] = useState(false);
     const { toast } = useToast();
+    const hasStories = !!stories?.length;
     const press = useLongPress(canGenerate ? () => setMenu(true) : null);
     useEffect(() => { if (error) toast({ title: "Couldn't generate stories", description: error }); }, [error, toast]);
-    const hasStories = !!stories?.length;
+    useEffect(() => {
+        if (!hasStories) setViewing(false);
+        if (!hasStories || !canGenerate) setMenu(false);
+    }, [hasStories, canGenerate]);
     return {
         stories,
         hasStories,
