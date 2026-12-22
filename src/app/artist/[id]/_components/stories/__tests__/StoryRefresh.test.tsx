@@ -65,17 +65,17 @@ describe("Stories during a refresh", () => {
     it("keeps long feeds readable and traverses every progress group in both directions", () => {
         const { close } = setup(...Array.from({ length: 121 }, (_, i) => i + 1));
         const bars = () => screen.getByTestId("story-fill").parentElement!.parentElement!.childElementCount;
-        expect(bars()).toBe(30);
+        expect(bars()).toBe(15);
         tick(STORY_MS);
         current(2);
-        for (let i = 2; i < 30; i++) key("ArrowRight");
-        current(30);
+        for (let i = 2; i < 15; i++) key("ArrowRight");
+        current(15);
         tick(STORY_MS);
-        current(31);
-        expect(screen.getByText("31 / 121")).toBeInTheDocument();
+        current(16);
+        expect(screen.getByText("16 / 121")).toBeInTheDocument();
         key("ArrowLeft");
-        current(30);
-        for (let i = 30; i < 121; i++) key("ArrowRight");
+        current(15);
+        for (let i = 15; i < 121; i++) key("ArrowRight");
         current(121);
         expect(bars()).toBe(1);
         expect(screen.getByText("121 / 121")).toBeInTheDocument();

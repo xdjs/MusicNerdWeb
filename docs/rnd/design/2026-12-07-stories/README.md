@@ -24,7 +24,9 @@ C.Y.'s 2018 Crush.fm mockups were studied first and set aside for this look.
 - A refresh keeps the current story and its six-second timer. If that story disappears,
   show the story at its old position (or the last one left) for a fresh six seconds.
   Emptying the list closes the viewer. Reopening starts at the newest story.
-- For long lists, show up to 30 progress bars at a time with the position and total beside
+- Keep the bars legible over both dark and light photos. On short screens the photo
+  fades out above the label so the text stays on the card surface.
+- For long lists, show up to 15 progress bars at a time with the position and total beside
   them. Tap, arrows and timed playback continue through the full list the page selected.
 - Buttons are the app's own: the pink action button with black text and the secondary button.
 - Dark and light: the photo fades into `#160f15` in dark mode, white in light mode.

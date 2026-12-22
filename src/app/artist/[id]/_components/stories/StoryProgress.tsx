@@ -2,7 +2,7 @@ import type { Story } from "@/lib/stories/types";
 import { STORY_MS } from "./useStoryTimer";
 
 // Keep the bars wide enough to read on a phone, even with years of stories.
-const GROUP_SIZE = 30;
+const GROUP_SIZE = 15;
 
 /** The current group of bars, with the overall position on longer lists. */
 export default function StoryProgress({ stories, index }: { stories: Story[]; index: number }) {

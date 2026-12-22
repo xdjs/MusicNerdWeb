@@ -25,11 +25,11 @@ export default function StoryViewer({ stories, artistName, onClose }: { stories:
                     <StoryCard key={story.id} story={story} artistName={artistName} />
                     <button type="button" tabIndex={-1} aria-label="Previous story" onClick={previous} className="absolute inset-y-0 left-0 z-10 w-1/3 outline-none" />
                     <button type="button" tabIndex={-1} aria-label="Next story" onClick={next} className="absolute inset-y-0 right-0 z-10 w-2/3 outline-none" />
-                    <div className="absolute inset-x-0 top-0 z-20 space-y-3 p-4">
+                    <div className="absolute inset-x-0 top-0 z-20 space-y-3 bg-gradient-to-b from-white/95 via-white/50 to-transparent p-4 dark:from-[#160f15]/95 dark:via-[#160f15]/50">
                         <StoryProgress stories={stories} index={index} />
                         <div className="flex items-center justify-between">
                             <Image src="/musicNerdLogo.png" alt="" width={28} height={28} className="h-7 w-7 rounded-full" />
-                            <Dialog.Close aria-label="Close stories" className="rounded-full bg-black/30 p-1.5 text-white"><X size={18} /></Dialog.Close>
+                            <Dialog.Close aria-label="Close stories" className="rounded-full bg-black/60 p-1.5 text-white"><X size={18} /></Dialog.Close>
                         </div>
                     </div>
                 </div>
