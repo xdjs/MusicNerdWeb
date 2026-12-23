@@ -35,6 +35,22 @@ describe("StoryButton", () => {
         expect(screen.getByText("viewer")).toBeInTheDocument();
     });
 
+    it("stays closed if the list empties and fills again", () => {
+        const button = () => <StoryButton artistId="a1" artistName="Bio Ritmo" canGenerate={false} />;
+        state([story]);
+        const { rerender } = render(button());
+        fireEvent.click(screen.getByRole("button"));
+        expect(screen.getByText("viewer")).toBeInTheDocument();
+        state([]);
+        rerender(button());
+        expect(screen.queryByText("viewer")).not.toBeInTheDocument();
+        state([story]);
+        rerender(button());
+        expect(screen.queryByText("viewer")).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button"));
+        expect(screen.getByText("viewer")).toBeInTheDocument();
+    });
+
     it("offers Generate on right-click to the claimant only", () => {
         state([story]);
         const { rerender } = render(<StoryButton artistId="a1" artistName="Bio Ritmo" canGenerate={false} />);
@@ -45,6 +61,16 @@ describe("StoryButton", () => {
         fireEvent.click(screen.getByRole("menuitem", { name: "Generate stories" }));
         expect(generate).toHaveBeenCalled();
         expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
+
+    it("dismisses a stale Generate menu when the viewer loses edit access", () => {
+        state([story]);
+        const { rerender } = render(<StoryButton artistId="a1" artistName="Bio Ritmo" canGenerate />);
+        fireEvent.contextMenu(screen.getByRole("button"));
+        expect(screen.getByRole("menuitem")).toBeInTheDocument();
+        rerender(<StoryButton artistId="a1" artistName="Bio Ritmo" canGenerate={false} />);
+        expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+        expect(generate).not.toHaveBeenCalled();
     });
 
     it("opens the menu on a touch hold, and the hold doesn't also open the stories", () => {
