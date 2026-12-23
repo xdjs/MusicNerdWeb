@@ -4,7 +4,7 @@ import { artistStoriesSchema, storySchema } from "@/lib/stories/schemas";
 import type { ArtistStories, Story } from "@/lib/stories/types";
 
 /**
- * An artist's newest stories from MusicNerdAPI's public read, in artist and discovery order,
+ * An artist's stories from MusicNerdAPI's public read, in artist and discovery order,
  * in display order; the page shows them through `pickShownStories` (one support story, last).
  * Each story is parsed on its own, so a bad one drops only itself.
  *
